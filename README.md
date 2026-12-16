@@ -1,0 +1,33 @@
+# Kitunga Market · Administration
+
+Version 0.1.0-alpha.1. Client React et TypeScript pour le backend Kitunga alpha.50. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. Le pictogramme végétal Lucide est provisoire.
+
+## Démarrage local
+
+Avec Node 22 et un backend démarré sur le port 3000, exécuter les commandes suivantes.
+
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
+
+Ouvrir http://localhost:8080. Relancer la compilation après modification du frontend. Le serveur sert la compilation et relaie les requêtes vers API_BASE, par défaut http://localhost:3000/api/v1. Aucun mode de démonstration ni compte prédéfini. Les tests Node utilisent un serveur amont simulé.
+
+## Recette
+
+Utiliser un compte administrateur provisionné par le backend. L’activation exige la réception de l’e-mail puis la configuration TOTP. Le QR code est calculé dans le navigateur. La récupération du mot de passe conserve le second facteur.
+
+- Vérifier la connexion par mot de passe et code TOTP, le rechargement puis la déconnexion.
+- Avec users.read, comparer les droits du profil et les droits personnels dans la matrice.
+- Avec security.read et sessions.read, contrôler les filtres, les compteurs et la pagination. Les noms nécessitent aussi users.read.
+- Sans ces droits, vérifier le message de refus.
+
+## Déploiement de test
+
+Utiliser le Dockerfile, le port interne 8080 et un domaine HTTPS. Renseigner API_BASE avec l’adresse complète du service NestJS, préfixe /api/v1 inclus. Utiliser HTTPS si la liaison sort du réseau privé. NODE_ENV=production active le cookie Secure. Ne pas exposer le serveur local de développement.
+
+Le serveur Node conserve les jetons en mémoire et donne au navigateur un identifiant opaque HttpOnly et SameSite Strict. Session de huit heures maximum. Une seule instance est prise en charge. Un redémarrage demande une reconnexion. La déconnexion locale supprime la session du serveur même si l’API distante est indisponible.
+
+Avant mise en production, valider les parcours sur le backend réel, le relais des adresses IP via des proxys de confiance et les limites de tentatives. Actuellement le backend voit l’adresse du serveur intermédiaire. Prévoir un stockage partagé avec rotation atomique avant de multiplier les instances.
