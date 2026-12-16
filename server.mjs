@@ -1,0 +1,170 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+const base = (process.env.API_BASE || "http://localhost:3000/api/v1").replace(
+  /\/$/,
+  "",
+);
+const secure = process.env.NODE_ENV === "production";
+const cookie = secure ? "__Host-kitunga" : "kitunga";
+const sessions = new Map();
+const auth = "/auth/admin/";
+const open = new Set(
+  [
+    "login",
+    "mfa/verify",
+    "activation/request",
+    "activation/verify",
+    "activation/mfa/setup",
+    "activation/complete",
+    "password/recovery/request",
+    "password/recovery/verify",
+    "password/recovery/reset",
+  ].map((p) => auth + p),
+);
+const allowed = new Set([
+  auth + "me",
+  "/admin/security/access-matrix",
+  "/admin/security/sessions",
+]);
+setInterval(() => {
+  for (const [k, s] of sessions) if (s.until <= Date.now()) sessions.delete(k);
+}, 60000).unref();
+async function call(path, body, token, agent) {
+  const r = await fetch(base + path, {
+    method: body ? "POST" : "GET",
+    body,
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": agent,
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(12000),
+  });
+  const raw = await r.text();
+  return { status: r.status, data: r.ok && raw ? JSON.parse(raw) : null };
+}
+async function api(req, res, url) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "application/json");
+  function send(code, data = null) {
+    res.writeHead(code);
+    res.end(JSON.stringify(data));
+  }
+  if (
+    req.headers["x-kitunga"] !== "admin" ||
+    (req.headers["sec-fetch-site"] &&
+      req.headers["sec-fetch-site"] !== "same-origin")
+  )
+    return send(403);
+  const path = url.pathname.slice(4),
+    logout = path === auth + "logout",
+    post = open.has(path) || logout;
+  if ((!post && !allowed.has(path)) || req.method !== (post ? "POST" : "GET"))
+    return send(404);
+  const agent = req.headers["user-agent"] || "Kitunga Admin";
+  const id = req.headers.cookie
+    ?.split(/; */)
+    .find((v) => v.startsWith(cookie + "="))
+    ?.slice(cookie.length + 1);
+  function setCookie(value, age) {
+    res.setHeader(
+      "Set-Cookie",
+      cookie +
+        "=" +
+        value +
+        "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" +
+        age +
+        (secure ? "; Secure" : ""),
+    );
+  }
+  if (open.has(path)) {
+    let body = "";
+    req.setEncoding("utf8");
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > 4096) return send(413);
+    }
+    if (!body) return send(400);
+    const { status, data } = await call(path, body, null, agent);
+    if (path === auth + "mfa/verify" && status === 200) {
+      if (!data?.accessToken || !data.refreshToken) return send(502);
+      const key = randomBytes(32).toString("hex");
+      sessions.delete(id);
+      sessions.set(key, { ...data, until: Date.now() + 28800000 });
+      setCookie(key, 28800);
+      return send(204);
+    }
+    return send(status, data);
+  }
+  const s = sessions.get(id);
+  if (logout) {
+    sessions.delete(id);
+    setCookie("", 0);
+  }
+  if (!s || s.until <= Date.now()) {
+    sessions.delete(id);
+    return send(logout ? 204 : 401);
+  }
+  const run = () =>
+    call(path + url.search, logout ? "{}" : undefined, s.accessToken, agent);
+  const old = s.accessToken;
+  let result = await run();
+  if (result.status === 401) {
+    if (old === s.accessToken) {
+      s.pending ??= call(
+        auth + "refresh",
+        JSON.stringify({ refreshToken: s.refreshToken }),
+        null,
+        agent,
+      )
+        .then(({ data, status }) => {
+          if (status === 401 || status === 403) sessions.delete(id);
+          if (data?.accessToken && data.refreshToken) {
+            s.accessToken = data.accessToken;
+            s.refreshToken = data.refreshToken;
+          }
+          return status;
+        })
+        .finally(() => delete s.pending);
+      const status = await s.pending;
+      if (status !== 200) return send(status);
+    }
+    result = await run();
+  }
+  if (result.status === 401) sessions.delete(id);
+  send(result.status, result.data);
+}
+const types = {
+  html: "text/html; charset=utf-8",
+  css: "text/css",
+  js: "text/javascript",
+  woff2: "font/woff2",
+};
+createServer(async (req, res) => {
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  try {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname.startsWith("/api/")) return await api(req, res, url);
+    const file = url.pathname === "/" ? "/index.html" : url.pathname;
+    if (
+      file !== "/index.html" &&
+      !/^\/assets\/[\w.-]+\.(css|js|woff2)$/.test(file)
+    ) {
+      res.writeHead(404);
+      return res.end();
+    }
+    const bytes = await readFile(new URL("./dist" + file, import.meta.url));
+    res.setHeader("Content-Type", types[file.split(".").pop()]);
+    res.end(bytes);
+  } catch {
+    res.writeHead(502);
+    res.end();
+  }
+}).listen(Number(process.env.PORT || 8080));

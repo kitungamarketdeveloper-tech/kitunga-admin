@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
+  let count = 0;
+  const upstream = createServer((req, res) => {
+    const path = req.url;
+    if (path.endsWith("/logout")) {
+      res.writeHead(204);
+      return res.end();
+    }
+    if (path.endsWith("/refresh")) {
+      count++;
+      return res.end(
+        JSON.stringify({ accessToken: "next", refreshToken: "rotated" }),
+      );
+    }
+    if (path.endsWith("/verify"))
+      return res.end(
+        JSON.stringify({ accessToken: "old", refreshToken: "sensitive" }),
+      );
+    if (req.headers.authorization !== "Bearer next") {
+      res.writeHead(401);
+      return res.end();
+    }
+    if (path.includes("sessions")) {
+      res.writeHead(403);
+      return res.end();
+    }
+    res.end(JSON.stringify({ role: "ADMIN" }));
+  });
+  upstream.listen(0, "127.0.0.1");
+  await once(upstream, "listening");
+  const child = spawn(process.execPath, ["server.mjs"], {
+    env: {
+      ...process.env,
+      PORT: "18139",
+      NODE_ENV: "production",
+      API_BASE: "http://127.0.0.1:" + upstream.address().port,
+    },
+  });
+  t.after(() => {
+    child.kill();
+    upstream.close();
+  });
+  let cookie = "";
+  const request = (path, method = "GET") =>
+    fetch("http://127.0.0.1:18139/api/" + path, {
+      method,
+      headers: { cookie, "X-Kitunga": "admin" },
+      body: method === "POST" ? "{}" : undefined,
+    });
+  for (let i = 0; i < 50; i++) {
+    try {
+      await request("auth/admin/me");
+      break;
+    } catch {
+      await delay(30);
+    }
+  }
+  assert.equal((await request("auth/admin/me")).status, 401);
+  assert.equal((await request("admin/accounts/provision", "POST")).status, 404);
+  const mfa = await request("auth/admin/mfa/verify", "POST");
+  assert.equal(mfa.status, 204);
+  const header = mfa.headers.get("set-cookie");
+  assert.match(header, /HttpOnly; SameSite=Strict; Max-Age=28800; Secure/);
+  assert.ok(!header.includes("sensitive"));
+  cookie = header.split(";")[0];
+  const results = await Promise.all([
+    request("auth/admin/me"),
+    request("auth/admin/me"),
+  ]);
+  assert.deepEqual(
+    results.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal(count, 1);
+  assert.equal((await request("admin/security/sessions")).status, 403);
+  assert.equal((await request("auth/admin/logout", "POST")).status, 204);
+  assert.equal((await request("auth/admin/me")).status, 401);
+});
