@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { fleetDiagnostics, matchesSignal, type SignalFilter } from "../model/diagnostics";
+import { fleetApi } from "../api/fleetApi";
+import { currentFleetSummary } from "../model/summary";
 import { useFleetSupervision } from "../model/useFleetSupervision";
 import { Card, CardContent } from "../../../shared/ui/card";
 import { Button } from "../../../shared/ui/button";
@@ -20,7 +22,9 @@ export function LiveFleetSupervision() {
     (!zone || mission.zoneCode === zone) && matchesSignal(mission, fleet.now, signal) &&
     [mission.reference, mission.riderId, mission.status].some(value => value.toLowerCase().includes(term)),
   );
-  const diagnostics = fleetDiagnostics(items, fleet.now);
+  const summary = fleetApi.useFleetSummaryQuery(undefined, { pollingInterval: 30_000, refetchOnMountOrArgChange: true });
+  const global = !summary.isError ? currentFleetSummary(summary.currentData, fleet.now) : undefined;
+  const diagnostics = global ?? (fleet.data ? fleetDiagnostics(items, fleet.now) : undefined);
 
   function changeMode(mode: "live" | "register") {
     fleet.changeMode(mode);
@@ -42,7 +46,8 @@ export function LiveFleetSupervision() {
       {fleet.mode === "live" && fleet.data?.nextAfter && (
         <p role="status">Couverture partielle : d'autres missions sont disponibles dans le registre paginé.</p>
       )}
-      {fleet.data && <FleetDiagnostics data={diagnostics} />}
+      {!global && <p role="status" className="text-sm text-muted-foreground">Synthèse globale indisponible ou en attente. Les indicateurs locaux ne couvrent que les données chargées.</p>}
+      {diagnostics && <FleetDiagnostics data={diagnostics} global={!!global} asOf={global?.asOf ?? fleet.data?.asOf} />}
       <FleetMapPanel items={filtered} now={fleet.now} selectedId={selectedId} onSelect={setSelectedId} />
       <Card>
         <CardContent className="grid gap-4">

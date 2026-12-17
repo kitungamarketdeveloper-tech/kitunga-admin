@@ -1,4 +1,5 @@
 import { baseApi } from "../../../shared/api/baseApi";
+import { parseFleetSummary, type FleetSummary } from "../model/summary";
 import type { FleetPage } from "../model/fleet";
 import type { FleetStreamState } from "../model/stream";
 import { connectFleetStream } from "./fleetStream";
@@ -9,6 +10,7 @@ import { HISTORY_PAGE_SIZE, parseHistoryPage, type HistoryPage } from "../model/
 
 export const fleetApi = baseApi.injectEndpoints({
   endpoints: build => ({
+    fleetSummary: build.query<FleetSummary, void>({ query: () => "admin/tracking/fleet/summary", transformResponse: parseFleetSummary }),
     archivedMissions: build.query<ArchivePage, { status: ArchiveStatus; page: number }>({
       query: ({ status, page }) => ({ url: "admin/missions", params: { status, page, limit: 20 } }),
       transformResponse: (value: unknown, _meta, arg) => parseArchive(value, arg.status, arg.page),

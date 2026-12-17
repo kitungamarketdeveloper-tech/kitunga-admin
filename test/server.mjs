@@ -34,6 +34,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     }
     if (path === "/auth/admin/me") return res.end(JSON.stringify({role:"ADMIN",permissions:mapPermissions,superAdmin:false}));
     if (path === "/admin/missions/"+uid+"/route") routeCalls++;
+    if (path === "/admin/tracking/fleet/summary" && req.method === "GET") return res.end(JSON.stringify({path}));
     if (path === "/media") {
       const bytes = [];
       req.on("data", (chunk) => bytes.push(chunk));
@@ -177,6 +178,9 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   assert.equal(routeCalls,0);
   assert.deepEqual(await(await request("admin/missions/"+uid+"/route","POST")).json(),{});
   assert.equal(routeCalls,1);
+  assert.deepEqual(await (await request("admin/tracking/fleet/summary")).json(), {path:"/admin/tracking/fleet/summary"});
+  assert.equal((await request("admin/tracking/fleet/summary?limit=10")).status,400);
+  assert.equal((await request("admin/tracking/fleet/summary","POST")).status,404);
   const historyPath = "admin/missions/" + uid + "/tracking/history";
   const before = "2026-12-17T10:00:00.000Z";
   assert.deepEqual(await (await request(historyPath + "?limit=500&before=" + before)).json(), { path: "/" + historyPath + "?limit=500&before=" + before });
