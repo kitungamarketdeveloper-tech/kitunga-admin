@@ -26,6 +26,8 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/users",
+  "/admin/users/access-catalog",
   "/admin/missions",
   "/admin/missions/ready-orders",
   "/admin/mission-incidents",
@@ -80,6 +82,9 @@ async function api(req, res, url) {
     missionRevoke = new RegExp("^/admin/missions/" + uuid + "/revoke$", "i").test(path),
     incidentResolve = new RegExp("^/admin/mission-incidents/" + uuid + "/resolve$", "i").test(path),
     missionWrite = missionAssign || missionRevoke || incidentResolve,
+    userRead = new RegExp("^/admin/users/" + uuid + "(/audit)?$", "i").test(path) ||
+      new RegExp("^/admin/(customers|farmers|riders)/" + uuid + "$", "i").test(path),
+    userPatch = new RegExp("^/admin/users/" + uuid + "/(status|role|permissions)$", "i").test(path),
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -100,11 +105,11 @@ async function api(req, res, url) {
     );
   const method = post
     ? "POST"
-    : operator
+    : operator || userPatch
       ? "PATCH"
       : binding
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -154,7 +159,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || binding || operator || administrative || missionWrite) {
+  if (upload || binding || operator || administrative || missionWrite || userPatch) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -168,6 +173,25 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (userPatch) {
+      try {
+        const data = JSON.parse(payload.toString());
+        if (typeof data.reason !== "string" || data.reason.trim().length < 5 || data.reason.trim().length > 500) return send(400);
+        const reason = data.reason.trim();
+        if (path.endsWith("/status")) {
+          if (typeof data.active !== "boolean") return send(400);
+          payload = JSON.stringify({ active: data.active, reason });
+        } else if (path.endsWith("/role")) {
+          if (!["CUSTOMER", "FARMER"].includes(data.role)) return send(400);
+          payload = JSON.stringify({ role: data.role, reason });
+        } else {
+          if (!Array.isArray(data.permissions) || data.permissions.length > 100 ||
+              data.permissions.some(p => typeof p !== "string" || !/^[a-z][a-z.]{1,80}$/.test(p)) ||
+              new Set(data.permissions).size !== data.permissions.length) return send(400);
+          payload = JSON.stringify({ permissions: data.permissions, reason });
+        }
+      } catch { return send(400); }
+    }
     if (missionWrite) {
       try {
         const data = JSON.parse(payload.toString());
@@ -211,7 +235,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch ? "" : url.search),
       payload,
       s.accessToken,
       agent,

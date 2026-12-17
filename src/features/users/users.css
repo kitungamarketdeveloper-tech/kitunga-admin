@@ -457,3 +457,8 @@
     padding-inline: 14px;
   }
 }
+
+.live-permission-list { display: grid; gap: 8px; max-height: 280px; overflow: auto; }
+.live-permission-list label { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.users .live-permission-list input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; padding: 0; }
+.users .profile-audit { margin-top: 16px; }

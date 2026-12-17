@@ -278,6 +278,8 @@ export function AdminLayout({
             }
           >
             <Users
+              actorId={user.id}
+              superAdmin={user.superAdmin}
               id={account}
               can={can}
               actor={

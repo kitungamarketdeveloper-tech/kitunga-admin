@@ -54,6 +54,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       req.on("end", () => res.end(data));
       return;
     }
+    if (/^\/admin\/(users|customers|farmers|riders)(\/|\?|$)/.test(path) && !path.includes("/sessions/")) {
+      if (req.method === "PATCH") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
+      else res.end(JSON.stringify({ path }));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -115,6 +120,16 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for (const path of ["admin/users?page=1", "admin/users/access-catalog", "admin/users/" + uid, "admin/users/" + uid + "/audit", "admin/customers/" + uid, "admin/farmers/" + uid, "admin/riders/" + uid]) {
+    assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
+    assert.equal((await request(path, "POST")).status, 404);
+  }
+  const patchUser = (suffix, body) => fetch("http://127.0.0.1:18139/api/admin/users/" + uid + "/" + suffix, { method: "PATCH", headers: { cookie, "X-Kitunga": "admin" }, body: JSON.stringify(body) });
+  assert.equal((await patchUser("status", { active: "false", reason: "motif valide" })).status, 400);
+  assert.deepEqual(await (await patchUser("status", { active: false, reason: " motif valide ", extra: true })).json(), { active: false, reason: "motif valide" });
+  assert.equal((await patchUser("role", { role: "ADMIN", reason: "motif valide" })).status, 400);
+  assert.equal((await patchUser("permissions", { permissions: ["users.read", "users.read"], reason: "motif valide" })).status, 400);
+  assert.deepEqual(await (await patchUser("permissions", { permissions: ["users.read"], reason: "motif valide" })).json(), { permissions: ["users.read"], reason: "motif valide" });
   for (const path of ["admin/missions?page=1", "admin/missions/ready-orders", "admin/missions/" + uid, "admin/missions/" + uid + "/tracking?route=true", "admin/missions/orders/" + uid + "/candidates", "admin/mission-incidents"]) {
     assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
     assert.equal((await request(path, "POST")).status, 404);
