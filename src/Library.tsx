@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { Upload, Images, RefreshCw, Check } from "lucide-react";
-import { api, message } from "./api";
+import { adminApi, message, statusOf } from "./api";
 import "./library.css";
 
 const labels = {
@@ -36,34 +36,9 @@ type Banner = {
   startsAt: string | null;
   endsAt: string | null;
 };
-async function targets(kind: Kind, all: boolean): Promise<Target[]> {
-  if (kind === "PROFILE")
-    return [{ id: "me", name: "Mon profil", body: {}, path: "media/profile" }];
-  if (kind === "CATEGORY") {
-    const rows = await api<
-      { id: string; name: string; imageMediaId?: string }[]
-    >((all ? "admin/" : "") + "catalog/categories");
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      current: r.imageMediaId,
-      body: {},
-      path: "admin/catalog/categories/" + r.id + "/image",
-    }));
-  }
-  if (kind === "OPERATOR_LOGO") {
-    const rows = await api<{ code: string; name: string; logoId?: string }[]>(
-      "admin/payment/operators",
-    );
-    return rows.map((r) => ({
-      id: r.code,
-      name: r.name,
-      current: r.logoId,
-      body: {},
-      path: "admin/payment/operators/" + r.code,
-    }));
-  }
-  const rows = await api<Banner[]>("admin/catalog/banners");
+type Category = { id: string; name: string; imageMediaId?: string };
+type Operator = { code: string; name: string; logoId?: string };
+function bannerTargets(rows: Banner[]): Target[] {
   return rows.map(
     ({
       targetId,
@@ -83,13 +58,56 @@ async function targets(kind: Kind, all: boolean): Promise<Target[]> {
     }),
   );
 }
-export function Library({
-  can,
-  exit,
-}: {
-  can: (p: string) => boolean;
-  exit: (s: string) => void;
-}) {
+
+const mediaApi = adminApi.injectEndpoints({
+  endpoints: (build) => ({
+    library: build.query<Asset[], void>({
+      query: () => "media/library",
+      providesTags: ["Library"],
+    }),
+    categories: build.query<Target[], boolean>({
+      query: (all) => (all ? "admin/" : "") + "catalog/categories",
+      transformResponse: (rows: Category[]) =>
+        rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          current: r.imageMediaId,
+          body: {},
+          path: "admin/catalog/categories/" + r.id + "/image",
+        })),
+      providesTags: ["Destinations"],
+    }),
+    operators: build.query<Target[], void>({
+      query: () => "admin/payment/operators",
+      transformResponse: (rows: Operator[]) =>
+        rows.map((r) => ({
+          id: r.code,
+          name: r.name,
+          current: r.logoId,
+          body: {},
+          path: "admin/payment/operators/" + r.code,
+        })),
+      providesTags: ["Destinations"],
+    }),
+    banners: build.query<Target[], void>({
+      query: () => "admin/catalog/banners",
+      transformResponse: bannerTargets,
+      providesTags: ["Destinations"],
+    }),
+    upload: build.mutation<{ id: string; reused: boolean }, FormData>({
+      query: (body) => ({ url: "media", method: "POST", body }),
+      invalidatesTags: (_, error) => (error ? [] : ["Library"]),
+    }),
+    bind: build.mutation<
+      unknown,
+      { url: string; body: object; method: "PUT" | "PATCH" }
+    >({
+      query: (args) => args,
+      invalidatesTags: (_, error) => (error ? [] : ["Library", "Destinations"]),
+    }),
+  }),
+});
+export function Library({ can }: { can: (p: string) => boolean }) {
   const kinds = (Object.keys(labels) as Kind[]).filter(
     (k) =>
       k === "PROFILE" ||
@@ -97,30 +115,50 @@ export function Library({
         k === "OPERATOR_LOGO" ? "payment.operators.manage" : "catalog.manage",
       ),
   );
-  const [kind, choose] = useState<Kind>(kinds[0]),
-    [items, set] = useState<Asset[]>(),
-    [tick, refresh] = useState(0);
+  const [kind, choose] = useState<Kind>(kinds[0]);
   const [id, select] = useState(""),
-    [options, list] = useState<Target[]>(),
-    [dest, to] = useState(""),
-    [busy, wait] = useState(false),
+    [destination, to] = useState(""),
     [title, name] = useState("");
+  const dest = kind === "PROFILE" ? "me" : destination;
+  const library = mediaApi.useLibraryQuery();
+  const items = library.currentData;
+  const categories = mediaApi.useCategoriesQuery(can("catalog.read"), {
+    skip: !id || kind !== "CATEGORY",
+  });
+  const operators = mediaApi.useOperatorsQuery(undefined, {
+    skip: !id || kind !== "OPERATOR_LOGO",
+  });
+  const banners = mediaApi.useBannersQuery(undefined, {
+    skip: !id || kind !== "BANNER",
+  });
+  const destinations =
+    kind === "CATEGORY" ? categories : kind === "BANNER" ? banners : operators;
+  const options: Target[] | undefined =
+    kind === "PROFILE"
+      ? [{ id: "me", name: "Mon profil", body: {}, path: "media/profile" }]
+      : destinations.currentData;
+  const [sendFile, uploadState] = mediaApi.useUploadMutation();
+  const [bindMedia, bindState] = mediaApi.useBindMutation();
+  const busy = uploadState.isLoading || bindState.isLoading;
   const [info, note] = useState(""),
-    [error, fail] = useState(""),
+    [operationError, fail] = useState(""),
     [unused, filter] = useState(false);
+  const queryError =
+    library.error || (id && kind !== "PROFILE" && destinations.error);
+  const error = operationError || (queryError ? message(queryError) : "");
   const input = useRef<HTMLInputElement>(null);
   const selected = items?.find((x) => x.id === id && x.purpose === kind);
   const target = options?.find((x) => x.id === dest);
   const rows = items?.filter((x) => x.purpose === kind && (!unused || !x.uses));
   const limit = ["PROFILE", "OPERATOR_LOGO"].includes(kind) ? 2 : 5;
   function report(e: unknown) {
-    if (e === 401) return exit("Session expirée. Reconnectez-vous.");
+    const status = statusOf(e);
     fail(
-      e === 409
+      status === 409
         ? "Import déjà en cours ou quota atteint. Actualisez la liste avant de réessayer."
-        : e === 413
+        : status === 413
           ? "Fichier trop volumineux."
-          : e === 400
+          : status === 400
             ? "Image ou association invalide. Vérifiez votre sélection."
             : message(e),
     );
@@ -132,37 +170,6 @@ export function Library({
     name("");
     select("");
   }
-  useEffect(() => {
-    let live = true;
-    api<Asset[]>("media/library")
-      .then((r) => {
-        if (live) set(r);
-      })
-      .catch((e) => {
-        if (live) report(e);
-      });
-    return () => {
-      live = false;
-    };
-  }, [tick]);
-  useEffect(() => {
-    let live = true;
-    list(undefined);
-    if (id)
-      targets(kind, can("catalog.read"))
-        .then((r) => {
-          if (live) {
-            list(r);
-            if (kind === "PROFILE") to("me");
-          }
-        })
-        .catch((e) => {
-          if (live) report(e);
-        });
-    return () => {
-      live = false;
-    };
-  }, [id, kind, tick]);
   async function upload(file: File) {
     reset();
     if (file.size > limit * 1024 * 1024)
@@ -170,9 +177,9 @@ export function Library({
     const body = new FormData();
     body.append("purpose", kind);
     body.append("file", file);
-    wait(true);
+
     try {
-      const result = await api<{ id: string; reused: boolean }>("media", body);
+      const result = await sendFile(body).unwrap();
       note(
         result.reused
           ? "Image déjà présente. La copie existante a été sélectionnée."
@@ -180,52 +187,47 @@ export function Library({
       );
       filter(false);
       select(result.id);
-      refresh((n) => n + 1);
     } catch (e) {
       report(e);
-    } finally {
-      wait(false);
     }
   }
   async function bind() {
     if (!selected) return;
     const create = kind === "BANNER" && dest === "new";
     if (!target && !create) return;
-    wait(true);
+
     note("");
     fail("");
     try {
       if (create)
-        await api(
-          "admin/catalog/banners/" + crypto.randomUUID(),
-          {
+        await bindMedia({
+          url: "admin/catalog/banners/" + crypto.randomUUID(),
+          body: {
             title: title.trim(),
             mediaId: id,
             position: 0,
             active: false,
             audience: "ALL",
           },
-          "PUT",
-        );
+          method: "PUT",
+        }).unwrap();
       else if (target)
-        await api(
-          target.path,
-          kind === "OPERATOR_LOGO"
-            ? { logoId: id }
-            : { ...target.body, mediaId: id },
-          kind === "OPERATOR_LOGO" ? "PATCH" : "PUT",
-        );
+        await bindMedia({
+          url: target.path,
+          body:
+            kind === "OPERATOR_LOGO"
+              ? { logoId: id }
+              : { ...target.body, mediaId: id },
+          method: kind === "OPERATOR_LOGO" ? "PATCH" : "PUT",
+        }).unwrap();
       reset();
       note(
         create
           ? "Bannière créée, en attente de publication."
           : "Image associée à « " + target?.name + " ».",
       );
-      refresh((n) => n + 1);
     } catch (e) {
       report(e);
-    } finally {
-      wait(false);
     }
   }
   return (
@@ -237,7 +239,7 @@ export function Library({
           aria-label="Actualiser la médiathèque"
           onClick={() => {
             reset();
-            refresh((n) => n + 1);
+            void library.refetch();
           }}
         >
           <RefreshCw />

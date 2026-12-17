@@ -1,55 +1,55 @@
-import { useState, useEffect } from "react";
+import { Provider } from "react-redux";
+import { store, useAppDispatch, useAppSelector } from "./store";
+import { endSession, checkSession } from "./session";
 import { createRoot } from "react-dom/client";
-import { api, type Admin } from "./api";
+import { adminApi, statusOf } from "./api";
 import { Console } from "./Console";
 import { Auth } from "./auth";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import "./auth.css";
 function App() {
-  const [user, set] = useState<Admin | null>(),
-    [notice, tell] = useState(""),
-    [offline, problem] = useState(false);
-  async function load() {
-    problem(false);
-    try {
-      set(await api<Admin>("auth/admin/me"));
-    } catch (e) {
-      if (e !== 401) problem(true);
-      set(null);
-    }
-  }
-  useEffect(() => {
-    void load();
-  }, []);
-  if (offline)
+  const dispatch = useAppDispatch();
+  const { signedOut, notice } = useAppSelector((s) => s.session);
+  const {
+    currentData: user,
+    error,
+    refetch,
+    isFetching,
+  } = adminApi.useMeQuery(undefined, { skip: signedOut });
+  if (!signedOut && error && statusOf(error) !== 401)
     return (
       <main className="center">
         <p>Connexion au serveur impossible.</p>
-        <button onClick={load}>Réessayer</button>
+        <button disabled={isFetching} onClick={() => refetch()}>
+          Réessayer
+        </button>
       </main>
     );
-  if (user === undefined)
+  if (!signedOut && !user && !error)
     return <main className="center">Vérification de la session…</main>;
-  return user ? (
-    <Console
-      user={user}
-      exit={(msg) => {
-        tell(msg);
-        set(null);
+  if (!signedOut && user)
+    return <Console user={user} exit={(msg) => dispatch(endSession(msg))} />;
+  return (
+    <Auth
+      key={notice}
+      notice={notice}
+      load={async () => {
+        if (signedOut) dispatch(checkSession());
+        else await refetch();
       }}
     />
-  ) : (
-    <Auth load={load} notice={notice} />
   );
 }
 const preview = import.meta.env.DEV
   ? Number(new URLSearchParams(location.search).get("a14"))
   : 0;
 createRoot(document.getElementById("root")!).render(
-  Number.isInteger(preview) && preview >= 1 && preview <= 11 ? (
-    <Auth preview={preview} load={async () => {}} notice="" />
-  ) : (
-    <App />
-  ),
+  <Provider store={store}>
+    {Number.isInteger(preview) && preview >= 1 && preview <= 11 ? (
+      <Auth preview={preview} load={async () => {}} notice="" />
+    ) : (
+      <App />
+    )}
+  </Provider>,
 );

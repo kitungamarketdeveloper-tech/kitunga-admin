@@ -1,6 +1,6 @@
 import { Library } from "./Library";
 import { Images } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Check,
   Minus,
@@ -9,7 +9,7 @@ import {
   Users,
   RefreshCw,
 } from "lucide-react";
-import { api, message, type Admin } from "./api";
+import { adminApi, message, type Admin } from "./api";
 import { Brand } from "./Brand";
 type Matrix = {
   roles: { code: string; label: string }[];
@@ -42,6 +42,19 @@ type Registry = {
     accountActive: boolean;
   }[];
 };
+const securityApi = adminApi.injectEndpoints({
+  endpoints: (build) => ({
+    matrix: build.query<Matrix, void>({
+      query: () => "admin/security/access-matrix",
+    }),
+    sessions: build.query<Registry, { page: number; status: string }>({
+      query: ({ page, status }) => ({
+        url: "admin/security/sessions",
+        params: { page, limit: 20, status: status || undefined },
+      }),
+    }),
+  }),
+});
 const date = (value: string | null) =>
   value
     ? new Date(value).toLocaleString("fr-CD", {
@@ -165,50 +178,26 @@ export function Console({
   const [library, openLibrary] = useState(!rights && !sessions);
   const [matrix, select] = useState(rights),
     [page, turn] = useState(1),
-    [status, filter] = useState(""),
-    [tick, reload] = useState(0);
-  const [result, set] = useState<{
-    key: string;
-    data?: Matrix | Registry;
-    error?: string;
-  }>();
-  const [leaving, leave] = useState(false);
-  const route = matrix
-    ? "access-matrix"
-    : "sessions?page=" +
-      page +
-      "&limit=20" +
-      (status ? "&status=" + status : "");
-  const key = route + ":" + tick,
-    enabled = !library && (matrix ? rights : sessions);
-  useEffect(() => {
-    let live = true;
-    if (enabled)
-      api<Matrix | Registry>("admin/security/" + route)
-        .then((data) => {
-          if (live) set({ key, data });
-        })
-        .catch((e) => {
-          if (live) {
-            if (e === 401) exit("Session expirée. Reconnectez-vous.");
-            else set({ key, error: message(e) });
-          }
-        });
-    return () => {
-      live = false;
-    };
-  }, [key, enabled]);
+    [status, filter] = useState("");
+  const enabled = !library && (matrix ? rights : sessions);
+  const access = securityApi.useMatrixQuery(undefined, {
+    skip: !enabled || !matrix,
+  });
+  const registry = securityApi.useSessionsQuery(
+    { page, status },
+    { skip: !enabled || matrix },
+  );
+  const result = matrix ? access : registry;
+  const data = result.currentData;
+  const [signOut, { isLoading: leaving }] = adminApi.useLogoutMutation();
   async function logout() {
-    leave(true);
     try {
-      await api("auth/admin/logout", {});
+      await signOut().unwrap();
       exit("Déconnexion réussie.");
     } catch {
-      leave(false);
-      window.alert("Déconnexion non confirmée. Réessayez.");
+      exit("Session fermée localement. Déconnexion distante non confirmée.");
     }
   }
-  const data = result?.key === key ? result.data : undefined;
   return (
     <main className="console">
       <header>
@@ -253,7 +242,7 @@ export function Console({
           </button>
         </nav>
         {library ? (
-          <Library can={can} exit={exit} />
+          <Library can={can} />
         ) : !enabled ? (
           <h2>Vous n’avez pas accès à ces registres.</h2>
         ) : (
@@ -281,7 +270,8 @@ export function Console({
               )}
               <button
                 aria-label="Actualiser"
-                onClick={() => reload((t) => t + 1)}
+                disabled={result.isFetching}
+                onClick={() => result.refetch()}
               >
                 <RefreshCw />
               </button>
@@ -306,8 +296,8 @@ export function Console({
                   </footer>
                 </>
               )
-            ) : result?.key === key ? (
-              <p role="alert">{result.error}</p>
+            ) : result.error ? (
+              <p role="alert">{message(result.error)}</p>
             ) : (
               <p role="status">Chargement…</p>
             )}

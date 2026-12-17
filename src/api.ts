@@ -1,30 +1,54 @@
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { endSession } from "./session";
+const request = fetchBaseQuery({
+  baseUrl: "/api/",
+  headers: { "X-Kitunga": "admin" },
+  timeout: 40000,
+  credentials: "same-origin",
+});
+export const adminApi = createApi({
+  reducerPath: "adminApi",
+  baseQuery: async (args, api, options) => {
+    const result = await request(args, api, options);
+    if (
+      result.error?.status === 401 &&
+      api.endpoint !== "authenticate" &&
+      api.endpoint !== "me" &&
+      !api.signal.aborted
+    ) {
+      api.dispatch(endSession("Session expirée. Reconnectez-vous."));
+    }
+    return result;
+  },
+  tagTypes: ["Library", "Destinations"],
+  keepUnusedDataFor: 0,
+  endpoints: (build) => ({
+    me: build.query<Admin, void>({ query: () => "auth/admin/me" }),
+    authenticate: build.mutation<unknown, { path: string; body: object }>({
+      query: ({ path, body }) => ({
+        url: "auth/admin/" + path,
+        method: "POST",
+        body,
+      }),
+    }),
+    logout: build.mutation<void, void>({
+      query: () => ({ url: "auth/admin/logout", method: "POST", body: {} }),
+    }),
+  }),
+});
+export function statusOf(error: unknown) {
+  return error && typeof error === "object" && "status" in error
+    ? error.status
+    : error;
+}
 export type Admin = {
   firstName: string;
   lastName: string;
   permissions: string[];
   superAdmin: boolean;
 };
-export async function api<T = void>(
-  path: string,
-  body?: object,
-  method?: string,
-): Promise<T> {
-  const r = await fetch("/api/" + path, {
-    method: method || (body ? "POST" : "GET"),
-    headers: {
-      "X-Kitunga": "admin",
-      ...(body instanceof FormData
-        ? {}
-        : { "Content-Type": "application/json" }),
-    },
-    body: body instanceof FormData ? body : JSON.stringify(body),
-    signal: AbortSignal.timeout(40000),
-  });
-  if (!r.ok) throw r.status;
-  return r.status === 204 ? (undefined as T) : await r.json();
-}
 export function message(e: unknown) {
-  switch (e) {
+  switch (statusOf(e)) {
     case 400:
       return "Vérifiez le format des informations saisies.";
     case 401:

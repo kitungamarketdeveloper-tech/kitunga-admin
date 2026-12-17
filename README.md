@@ -1,6 +1,6 @@
 # Kitunga Market · Administration
 
-Version 0.1.0-alpha.3. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. 
+Version 0.1.0-alpha.4. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. 
 
 ## Démarrage local
 
@@ -43,3 +43,9 @@ Le serveur réutilise automatiquement les images identiques du même usage aprè
 EverydaySans Bold pour les titres, Inter pour les textes courants. Le sous-ensemble WOFF2 latin est réservé à l’usage web autorisé de Kitunga Market. Les composants du dossier src/components/ui proviennent du registre shadcn/ui (new-york-v4), adaptés au projet. Voir LICENSE.shadcn.
 
 Après npm ci, lancer npm run dev et ouvrir /?a14=1 jusqu’à /?a14=11 pour comparer les onze états aux exports Figma. Ces aperçus sont isolés des API et disponibles uniquement en développement. Utiliser des valeurs fictives. La réauthentification sensible et la page de refus restent des aperçus. Le parcours connecté utilise le code TOTP de l’application, la récupération par code e-mail et un lien d’activation supplémentaire.
+
+## Architecture du backoffice
+
+Application monopage React + TypeScript compilée avec Vite. Le navigateur assure le rendu. Le serveur Node sert les fichiers statiques et relaie les appels authentifiés. Aucun rendu serveur ni dépendance Next.js.
+
+Redux Toolkit centralise la session dans src/store.ts et src/session.ts. RTK Query gère les données distantes via adminApi. Ajouter les nouvelles routes avec injectEndpoints et utiliser les hooks générés dans les composants. Les mutations de la médiathèque invalident les données concernées. La fermeture de session vide le cache. Les champs de formulaires et les secrets temporaires restent locaux. Les aperçus A14 ne sollicitent pas le backend.

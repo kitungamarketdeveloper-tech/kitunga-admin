@@ -11,8 +11,9 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { useAppDispatch } from "./store";
 import { Brand } from "./Brand";
-import { api, message } from "./api";
+import { adminApi, statusOf, message } from "./api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { InputOTP } from "./components/ui/input-otp";
@@ -164,6 +165,16 @@ export function Auth({
   notice: string;
   preview?: number;
 }) {
+  const dispatch = useAppDispatch();
+  // Do not cache passwords, OTP tickets or the MFA setup secret.
+  async function authenticate<T>(path: string, body: object): Promise<T> {
+    return (await dispatch(
+      adminApi.endpoints.authenticate.initiate(
+        { path, body },
+        { track: false },
+      ),
+    ).unwrap()) as T;
+  }
   const demo = import.meta.env.DEV && !!preview;
   const [attempt, retry] = useState(0);
   const [step, set] = useState<Step>(
@@ -218,7 +229,7 @@ export function Auth({
     tell("");
     try {
       const post = <T,>(url: string, body: object) =>
-        api<T>("auth/admin/" + url, { email: email.trim(), ...body });
+        authenticate<T>(url, { email: email.trim(), ...body });
       switch (step) {
         case "login": {
           const challenge = await post<{ ticket: string; expiresIn: number }>(
@@ -280,7 +291,7 @@ export function Auth({
           go("login");
       }
     } catch (e) {
-      if (e === 401 && (step === "mfa" || step === "invalid")) {
+      if (statusOf(e) === 401 && (step === "mfa" || step === "invalid")) {
         go(Date.now() >= expires ? "expired" : "invalid");
         retry((n) => n + 1);
       } else fail(message(e));
@@ -294,7 +305,7 @@ export function Auth({
     wait(true);
     fail("");
     try {
-      await api("auth/admin/password/recovery/request", {
+      await authenticate("password/recovery/request", {
         email: email.trim(),
       });
       tell("Si votre compte est éligible, un nouveau code a été envoyé.");
