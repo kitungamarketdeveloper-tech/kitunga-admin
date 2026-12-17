@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+
+test("Supervision: closed missions and real GPS timeline", async t => {
+  const vite = await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
+  t.after(()=>vite.close());
+  const { parseArchive } = await vite.ssrLoadModule("/src/features/supervision/model/archive.ts");
+  const { replayTimeline, replaySample, REPLAY_SPEEDS } = await vite.ssrLoadModule("/src/features/supervision/model/replay.ts");
+  const start = Date.parse("2026-12-17T10:00:00Z");
+  const stamp = seconds => new Date(start + seconds * 1000).toISOString();
+  const row = {id:"01234567-abcd-4000-8000-123456789abc",reference:"KTM123",orderReference:"KT456",status:"DELIVERED",assignedAt:stamp(0),closedAt:stamp(360),privateField:"not needed"};
+  const register = {items:[row],total:1,page:1,limit:20};
+  const result = parseArchive(register,"DELIVERED",1);
+  assert.equal(result.items[0].reference,"KTM123");
+  assert.equal(result.items[0].privateField,undefined);
+  assert.throws(()=>parseArchive(register,"REJECTED",1));
+  assert.throws(()=>parseArchive(register,"DELIVERED",2));
+  assert.throws(()=>parseArchive({...register,items:[{...row,closedAt:null}]},"DELIVERED",1));
+  assert.throws(()=>parseArchive({...register,items:[row,row]},"DELIVERED",1));
+  assert.throws(()=>parseArchive({...register,items:[{...row,closedAt:stamp(-1)}]},"DELIVERED",1));
+  const point = (seconds,lat) => ({lat,lng:15.3,observedAt:stamp(seconds),receivedAt:stamp(seconds),accuracy:8});
+  const points = [point(360,-4.36),point(300,-4.35),point(60,-4.31),point(0,-4.3)];
+  const timeline = replayTimeline(points);
+  assert.equal(timeline.duration,360_000);
+  assert.deepEqual(replaySample(timeline,0),points[3]);
+  assert.deepEqual(replaySample(timeline,30_000),points[3]);
+  assert.deepEqual(replaySample(timeline,60_000),points[2]);
+  assert.equal(replaySample(timeline,60_001),null);
+  assert.equal(replaySample(timeline,180_000),null);
+  assert.deepEqual(replaySample(timeline,300_000),points[1]);
+  assert.deepEqual(replaySample(timeline,360_000),points[0]);
+  assert.deepEqual(replaySample(timeline,999_999),points[0]);
+  assert.equal(replaySample(replayTimeline([]),0),null);
+  assert.equal(replaySample(timeline,NaN),null);
+  assert.deepEqual(REPLAY_SPEEDS,[1,10,30,60]);
+});

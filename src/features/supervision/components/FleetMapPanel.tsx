@@ -2,6 +2,8 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { fleetApi } from "../api/fleetApi";
 import type { FleetMission } from "../model/fleet";
 import { useMissionRoute } from "../model/useMissionRoute";
+import { useHistoryReplay } from "../model/useHistoryReplay";
+import { HistoryReplayControls } from "./HistoryReplayControls";
 import { useMissionHistory } from "../model/useMissionHistory";
 import { historySegments } from "../model/history";
 import { MissionHistoryControls } from "./MissionHistoryControls";
@@ -21,6 +23,7 @@ export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
   const route = useMissionRoute(selected, now, ready && config?.enabled === true);
   const history = useMissionHistory(selected?.id, ready && config?.enabled === true, now);
   const historyItems = history.track?.items;
+  const replay = useHistoryReplay(historyItems);
   const segments = useMemo(() => historyItems ? historySegments(historyItems) : [], [historyItems]);
   const encoded = route.route?.route.encodedPolyline;
   const path = useMemo(() => encoded ? decodePolyline(encoded) ?? undefined : undefined, [encoded]);
@@ -33,13 +36,14 @@ export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
           config?.enabled === true ? (
             <Suspense fallback={<p role="status">Chargement de la carte…</p>}>
               <MapView config={config} items={items} now={now} selectedId={selected?.id ?? null}
-                onSelect={onSelect} onReady={setReady} routePath={path} historyPaths={segments} />
+                onSelect={onSelect} onReady={setReady} routePath={path} historyPaths={segments} replayPoint={replay.sample ?? undefined} />
             </Suspense>
           ) : <p role="status">{query.isFetching ? "Vérification de la configuration…" :
             "Google Maps non configuré. Le registre reste disponible."}</p>}
         {selected && <>
           <MissionRouteControls mission={selected} state={route} onClose={() => onSelect(null)} />
           <MissionHistoryControls state={history} />
+          <HistoryReplayControls replay={replay} />
         </>}
       </CardContent>
     </Card>
