@@ -182,6 +182,11 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
     if (!instance) return;
     const lines = historyPaths.map(path => new google.maps.Polyline({ map: instance.map, path, strokeColor: "#15803d", strokeOpacity: 0.9, strokeWeight: 4, clickable: false }));
     instance.historyLines = lines;
+    if (lines.length && !instance.points.size) {
+      const bounds = new google.maps.LatLngBounds();
+      for (const path of historyPaths) for (const point of path) bounds.extend(point);
+      instance.map.fitBounds(bounds, 48);
+    }
     return () => { for (const line of lines) line.setMap(null); instance.historyLines = []; };
   }, [instance, historyPaths]);
 
