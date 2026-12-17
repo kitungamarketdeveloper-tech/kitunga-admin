@@ -2,7 +2,10 @@ import { useAppDispatch, useAppSelector } from "./store";
 import { endSession, checkSession } from "../shared/session/session";
 import { statusOf } from "../shared/api/errors";
 import { Auth, authApi } from "../features/auth";
-import { AdminLayout } from "./layouts/AdminLayout";
+import { lazy, Suspense } from "react";
+const AdminLayout = lazy(() =>
+  import("./layouts/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
 export function App() {
   const dispatch = useAppDispatch();
   const { signedOut, expired, notice } = useAppSelector((s) => s.session);
@@ -25,7 +28,15 @@ export function App() {
     return <main className="center">Vérification de la session…</main>;
   if (!signedOut && user)
     return (
-      <AdminLayout user={user} exit={(msg) => dispatch(endSession(msg))} />
+      <Suspense
+        fallback={
+          <main className="center" role="status">
+            Chargement du backoffice…
+          </main>
+        }
+      >
+        <AdminLayout user={user} exit={(msg) => dispatch(endSession(msg))} />
+      </Suspense>
     );
   return (
     <Auth

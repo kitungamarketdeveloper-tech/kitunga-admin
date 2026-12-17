@@ -14,7 +14,20 @@ export const ordersApi = baseApi.injectEndpoints({
             error: { status: "CUSTOM_ERROR", error: "Simulation indisponible" },
           };
         const { demoOrders } = await import("../demo");
-        return { data: demoOrders(day) };
+        const orders = demoOrders(day);
+        const scenario = new URLSearchParams(location.search).get("riderPay");
+        const delivered = orders.find(
+          (o) => o.reference === "KT04819",
+        )?.mission;
+        if (
+          delivered &&
+          (scenario === "eligible" || scenario === "missing-proof")
+        ) {
+          delivered.rate = { amount: 250, currency: "USD", effective: day };
+          delivered.incidentCleared = true;
+          if (scenario === "eligible") delivered.handoverProof = "OTP-KT04819";
+        }
+        return { data: orders };
       },
     }),
   }),

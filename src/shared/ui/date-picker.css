@@ -1,0 +1,39 @@
+[data-slot="calendar"] {
+  z-index: 80;
+  background: white;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #15372422;
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  font-size: 13px;
+}
+[data-slot="calendar"] .rdp-root {
+  --rdp-accent-color: #1d7544;
+  --rdp-day-width: 35px;
+  --rdp-day-height: 35px;
+  --rdp-day_button-width: 33px;
+  --rdp-day_button-height: 33px;
+}
+[data-slot="calendar"] table {
+  min-width: 0;
+  margin: 0;
+  width: auto;
+}
+[data-slot="calendar"] td,
+[data-slot="calendar"] th {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: center;
+}
+[data-slot="calendar"] .rdp-selected button {
+  background: #1d7544;
+  color: white;
+}
+[data-slot="calendar"] button {
+  padding: 0;
+  font-size: 13px;
+}

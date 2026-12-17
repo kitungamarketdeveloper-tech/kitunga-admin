@@ -1,0 +1,260 @@
+.rp .ds-row > a[data-slot] {
+  width: min(100%, 296px);
+}
+.rp a.rp-primary[data-slot],
+.rp button.rp-primary[data-slot],
+.rp-modal button[type="submit"] {
+  background: var(--forest);
+  color: white;
+}
+.rp .rp-list .ds-metrics [data-slot="card"]:nth-child(2):before {
+  background: #e7f5ec;
+  color: #24663f;
+}
+.rp .rp-list .ds-metrics [data-slot="card"]:last-child:before {
+  background: #fff4e5;
+  color: #9a6f34;
+}
+.rp-list .ds-metrics [data-slot="card"] {
+  min-height: 110px;
+}
+.rp-list .ds-note.warning {
+  min-height: 80px;
+}
+.rp .ds-chips {
+  flex-wrap: wrap;
+}
+.rp .rp-table td:nth-child(2) {
+  width: 17%;
+}
+.rp .rp-table td:nth-child(3) {
+  width: 20%;
+}
+.rp table strong,
+.rp-ok {
+  color: #1d653d;
+  font-weight: 600;
+}
+.rp-missing {
+  color: #885a12;
+}
+.rp-status {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: #ecf4ff;
+  color: #275676;
+  min-width: 102px;
+  font-size: 11px;
+  font-weight: 550;
+}
+.rp-status:before {
+  content: "●";
+  font-size: 9px;
+  margin-right: 7px;
+}
+.rp-status.complete {
+  color: #155a36;
+  background: var(--mint);
+}
+.rp-status.blocked {
+  color: #953735;
+  background: #fbeaea;
+}
+.rp .rp-details .ds-grid {
+  min-height: 260px;
+  grid-template-columns: 1.78fr 1fr;
+}
+.rp .ds-grid dl {
+  grid-template-columns: 33% 1fr;
+  gap: 22px 5px;
+  margin-top: 12px;
+}
+.rp .ds-grid strong {
+  font-size: 20px;
+}
+.rp .ds-grid .ds-note small {
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.rp .ds-grid [data-slot="card"]:last-child {
+  gap: 20px;
+}
+.rp .rp-proof,
+.rp-policy > [data-slot="card"],
+.rp .rp-conditions {
+  padding: 18px;
+}
+.rp-proof p,
+.rp-history p {
+  margin: 16px 0;
+}
+.rp-proof .ds-note {
+  margin: 24px 0 4px;
+  padding: 22px 14px;
+}
+.rp-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 16px 0;
+}
+.rp .rp-actions a[data-slot],
+.rp-check > [data-slot="button"],
+.rp-policy > button[data-slot],
+.rp .rp-primary[data-slot] {
+  height: auto;
+  min-height: 46px;
+  text-align: center;
+  white-space: normal;
+}
+.rp-actions a[data-slot]:last-child {
+  background: white;
+}
+.rp-policy .ds-metrics,
+.rp-check .ds-metrics,
+.rp-details .ds-metrics {
+  margin: 22px 0 18px;
+}
+.rp-policy .ds-metrics [data-slot="card"] {
+  min-height: 106px;
+}
+.rp-policy dl {
+  display: grid;
+  grid-template-columns: 16% 1fr;
+  margin: 22px 0 8px;
+  gap: 16px 8px;
+}
+.rp-policy dt {
+  color: #1b633b;
+  font-weight: 600;
+}
+.rp-policy dd {
+  margin: 0;
+  color: #526258;
+}
+.rp-policy .warning {
+  min-height: 125px;
+  padding-top: 18px;
+}
+.rp-policy > button[data-slot],
+.rp-check > [data-slot="button"] {
+  width: 100%;
+}
+.rp-history {
+  margin-top: 20px;
+}
+.rp-check .ds-note {
+  min-height: 90px;
+}
+.rp-check > [data-slot="button"] {
+  margin-bottom: 14px;
+}
+.rp .rp-check button:disabled {
+  background: #e4eae6;
+  color: #606961;
+  opacity: 1;
+}
+.rp .rp-conditions table {
+  margin: 24px 0 14px;
+}
+.rp-conditions thead {
+  display: none;
+}
+.rp-conditions tr:nth-child(even) {
+  background: #f8faf8;
+}
+.rp .rp-conditions td {
+  height: 46px;
+  border: 0;
+  color: #536159;
+}
+.rp .rp-conditions td:first-child {
+  width: 27%;
+  color: #1c2821;
+  font-weight: 550;
+}
+.rp .rp-conditions td:nth-child(2) {
+  width: 54%;
+}
+.rp-modal[data-slot] {
+  --forest: #207747;
+  width: min(480px, 94vw);
+  font-size: 13px;
+  color: #18251e;
+}
+.rp-modal h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.rp-modal p {
+  color: #58695e;
+  line-height: 1.5;
+  margin: 12px 0 20px;
+}
+.rp-modal form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  border: none;
+  max-width: none;
+  width: 100%;
+}
+.rp-modal input,
+.rp-modal select,
+.rp-modal [data-picker],
+.rp-modal .rp-actions button {
+  padding: 0 12px;
+  margin: 0 0 6px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.rp-modal select {
+  color: #1b2820;
+}
+.rp-modal [role="status"] {
+  color: #903b30;
+}
+.rp-modal .rp-actions {
+  gap: 12px;
+  margin: 0;
+}
+@media (max-width: 820px) {
+  .rp .rp-table tr td:nth-child(n),
+  .rp .rp-conditions tr td:nth-child(n) {
+    width: 100%;
+    height: auto;
+    min-height: 36px;
+  }
+  .rp .rp-list .ds-metrics [data-slot="card"],
+  .rp .rp-policy .ds-metrics [data-slot="card"] {
+    min-height: 58px;
+  }
+  .rp .rp-details .ds-grid,
+  .rp-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .rp .ds-row > a[data-slot] {
+    width: 100%;
+  }
+  .rp-policy dl,
+  .rp .ds-grid dl {
+    grid-template-columns: 38% 1fr;
+  }
+  .rp .ds-chips button[data-slot] {
+    padding: 0 7px;
+  }
+  .rp .rp-conditions {
+    padding: 12px;
+  }
+  .rp-conditions tr {
+    padding: 10px;
+  }
+}

@@ -1,3 +1,4 @@
+import { currentRate, selectPay } from "../../shared/rider-pay/policy";
 import { isSuspended, type Decision } from "../../shared/accounts/decisions";
 import { useDispatch, useSelector } from "react-redux";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
@@ -24,6 +25,7 @@ export function Missions({
   );
   const fleet = roster.filter((r) => !isSuspended(events, r.id));
   const day = today();
+  const { rates } = useSelector(selectPay);
   const {
     currentData: orders,
     isError,
@@ -41,7 +43,7 @@ export function Missions({
     if (!import.meta.env.DEV || !canAssign || !canLocate) return false;
     const updated = dispatch(
       ordersApi.util.updateQueryData("orders", day, (draft) => {
-        assign(draft, fleet, request);
+        assign(draft, fleet, request, currentRate(rates, day), day);
       }),
     );
     return updated.patches.length > 0;

@@ -72,6 +72,7 @@ export function demoOrders(day: string): Order[] {
         rider: "David Banza",
         status: "complete",
         duration: 26,
+        deliveredOn: day,
       };
     if (
       (order.state === "transit" || order.state === "blocked") &&

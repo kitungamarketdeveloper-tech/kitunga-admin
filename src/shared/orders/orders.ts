@@ -1,3 +1,4 @@
+import type { Rate } from "../rider-pay/policy";
 export const states = {
   transit: "En livraison",
   escrow: "Séquestre",
@@ -12,6 +13,11 @@ export type Order = {
     rider: string;
     status: "assigned" | "transit" | "blocked" | "complete";
     duration: number;
+    rate?: Rate;
+    handoverProof?: string;
+    incidentCleared?: boolean;
+    deliveredOn?: string;
+    assignedOn?: string;
     reason?: string;
   };
   reference: string;
