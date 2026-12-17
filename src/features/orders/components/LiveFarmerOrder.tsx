@@ -28,6 +28,7 @@ export function LiveFarmerOrder({ order, currency, canEscrow, canAudit, canMissi
         </>}
     </div>}
     {canMissions && <p>Mission : {order.mission ? order.mission.reference + " · " + order.mission.status : "Non affectée"}</p>}
+    {canMissions && order.mission && <a href={"#/missions/" + order.mission.id}>Consulter la mission</a>}
     {canAudit && order.mission && <section className="journal">
       <h3>Journal de remise OTP</h3>
       <small>30 derniers jours, 100 événements au maximum. Aucun code affiché.</small>

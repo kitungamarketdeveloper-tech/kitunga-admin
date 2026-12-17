@@ -110,7 +110,7 @@ export function orderReference(hash: string) {
 }
 
 export function missionReference(hash: string) {
-  return /^#\/missions\/(KT\d{5,})$/.exec(hash)?.[1];
+  return /^#\/missions\/(KT\d{5,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(hash)?.[1];
 }
 
 export function profileId(hash: string) {

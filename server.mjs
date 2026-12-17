@@ -26,6 +26,9 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/missions",
+  "/admin/missions/ready-orders",
+  "/admin/mission-incidents",
   "/admin/audit",
   "/admin/security/access-matrix",
   "/admin/security/sessions",
@@ -71,6 +74,12 @@ async function api(req, res, url) {
     auditDetail = new RegExp("^/admin/audit/" + uuid + "$", "i").test(path),
     checkoutDetail = new RegExp("^/admin/orders/" + uuid + "$", "i").test(path),
     orderEscrow = new RegExp("^/admin/escrow/orders/" + uuid + "$", "i").test(path),
+    missionRead = new RegExp("^/admin/missions/" + uuid + "(/tracking)?$", "i").test(path) ||
+      new RegExp("^/admin/missions/orders/" + uuid + "/candidates$", "i").test(path),
+    missionAssign = new RegExp("^/admin/missions/orders/" + uuid + "/assign$", "i").test(path),
+    missionRevoke = new RegExp("^/admin/missions/" + uuid + "/revoke$", "i").test(path),
+    incidentResolve = new RegExp("^/admin/mission-incidents/" + uuid + "/resolve$", "i").test(path),
+    missionWrite = missionAssign || missionRevoke || incidentResolve,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -80,7 +89,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -95,7 +104,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -145,7 +154,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || binding || operator || administrative) {
+  if (upload || binding || operator || administrative || missionWrite) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -159,6 +168,23 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (missionWrite) {
+      try {
+        const data = JSON.parse(payload.toString());
+        const validId = (v) => typeof v === "string" && new RegExp("^" + uuid + "$", "i").test(v);
+        const validReason = (v) => typeof v === "string" && v.trim().length >= 5 && v.trim().length <= 500;
+        if (missionAssign) {
+          if (!validId(data.riderId) || !validId(data.requestId)) return send(400);
+          payload = JSON.stringify({ riderId: data.riderId, requestId: data.requestId });
+        } else if (missionRevoke) {
+          if (!validId(data.requestId) || !Number.isSafeInteger(data.expectedRevision) || data.expectedRevision < 1 || data.expectedRevision > 2000000000 || !validReason(data.reason)) return send(400);
+          payload = JSON.stringify({ requestId: data.requestId, expectedRevision: data.expectedRevision, reason: data.reason.trim() });
+        } else {
+          if (!validReason(data.resolution)) return send(400);
+          payload = JSON.stringify({ resolution: data.resolution.trim() });
+        }
+      } catch { return send(400); }
+    }
     if (administrative) {
       try {
         const { reason } = JSON.parse(payload.toString());
@@ -185,7 +211,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative ? "" : url.search),
+      path + (personal || administrative || missionWrite ? "" : url.search),
       payload,
       s.accessToken,
       agent,

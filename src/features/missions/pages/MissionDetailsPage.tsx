@@ -1,123 +1,54 @@
-import { Button } from "../../../shared/ui/button";
+import { useRef, useState } from "react";
 import { Card } from "../../../shared/ui/card";
-import { Trip } from "../components/Trip";
-import { MissionHeader } from "../components/MissionHeader";
-import type { Mission } from "../model/dispatch";
-export function MissionDetailsPage({
-  order,
-  canPay,
-}: {
-  order: Mission;
-  canPay: boolean;
-}) {
-  const assigned = order.mission.status === "assigned",
-    done = order.mission.status === "complete";
-  const handover = order.mission.handoverProof?.trim()
-    ? "Remise confirmée"
-    : "Livraison déclarée · preuve absente";
-  const step = assigned ? 0 : done ? 4 : 2;
-  const steps = [
-    [
-      "Affectation administrative",
-      assigned
-        ? "En attente d’acceptation par le livreur"
-        : "Mission attribuée au livreur",
-    ],
-    ["Collecte chez le producteur", "Confirmation simple de récupération"],
-    [
-      "Transport vers le client",
-      done
-        ? "Transport terminé"
-        : assigned
-          ? "En attente de collecte"
-          : "En cours de livraison",
-    ],
-    [
-      "Remise de la commande",
-      done ? handover : "Validation OTP client · 4 tentatives max.",
-    ],
-  ];
-  return (
-    <div className="missions">
-      <MissionHeader order={order} />
-      <div className="mission-content dispatch-grid">
-        <div>
-          <Card>
-            <h3>Étapes de la mission</h3>
-            <small>
-              Progression de référence, sans coordonnées GPS en direct.
-            </small>
-            <ol className="mission-steps">
-              {steps.map(([name, description], i) => (
-                <li
-                  key={name}
-                  data-stage={i < step ? "past" : i === step ? "now" : "next"}
-                >
-                  <div>
-                    <b>{name}</b>
-                    <small>{description}</small>
-                  </div>
-                  <span>
-                    {i < step ? "Terminée" : i === step ? "Active" : "À venir"}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </Card>
-          <Card>
-            <h3>Points de collecte & livraison</h3>
-            <div className="stop">
-              <b>1</b>
-              <div>
-                <small>COLLECTE</small>
-                {order.origin}
-              </div>
-              <span>
-                {assigned
-                  ? "Collecte à confirmer"
-                  : "Étape confirmée par simple récupération"}
-              </span>
-            </div>
-            <div className="stop">
-              <b>2</b>
-              <div>
-                <small>LIVRAISON</small>
-                {order.commune}
-              </div>
-              <span>
-                {done ? handover : "Destinataire en attente de remise"}
-              </span>
-            </div>
-          </Card>
-          <div className="route-banner">
-            Trajet de la mission · {order.origin} → {order.commune}
-          </div>
-        </div>
-        <div>
-          <Trip order={order} />
-          <Card>
-            <h3>Validation à la remise</h3>
-            <div className="mission-rule">Code client · 4 essais maximum</div>
-            <p>
-              Seul le Rider valide la remise avec le code fourni par le client.
-            </p>
-          </Card>
-          <Card>
-            <h3>Rémunération du Rider</h3>
-            <b>Forfait fixe par livraison</b>
-            <p>Règlement par l’administrateur après mission éligible.</p>
-            {canPay ? (
-              <Button asChild variant="outline">
-                <a href={"#/remunerations/" + order.reference}>
-                  Consulter la rémunération
-                </a>
-              </Button>
-            ) : (
-              <small>Paiement non renseigné.</small>
-            )}
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
+import { Button } from "../../../shared/ui/button";
+import { Textarea } from "../../../shared/ui/textarea";
+import { missionsApi } from "../api/missionsApi";
+import { states, date, revocable, isMissionId, findMissionId } from "../model/live";
+import { LiveTracking } from "../components/LiveTracking";
+
+export function MissionDetailsPage({ reference, canAssign, canLocate, canReadOrders }: { reference: string; canAssign: boolean; canLocate: boolean; canReadOrders: boolean }) {
+ const direct = isMissionId(reference);
+ const lookup = missionsApi.useMissionLookupQuery(reference, { skip: direct || !canReadOrders });
+ const id = direct ? reference : findMissionId(lookup.currentData?.items ?? [], reference);
+ const query = missionsApi.useMissionDetailQuery(id ?? "", { skip: !id });
+ const [revoke, result] = missionsApi.useRevokeMissionMutation();
+ const [reason, setReason] = useState(""), [notice, setNotice] = useState("");
+ const pending = useRef<{ key: string; requestId: string } | null>(null);
+ const data = query.currentData;
+ async function submit() {
+  if (!data || !canAssign || !revocable(data.status) || result.isLoading || reason.trim().length < 5) return;
+  const key = data.id + ":" + data.revision + ":" + reason.trim();
+  if (pending.current?.key !== key) pending.current = { key, requestId: crypto.randomUUID() };
+  try {
+   await revoke({ id: data.id, requestId: pending.current.requestId, expectedRevision: data.revision, reason: reason.trim() }).unwrap();
+   pending.current = null; setReason(""); setNotice("Mission révoquée.");
+  } catch { setNotice("Révocation non confirmée. Vérifiez le registre avant toute nouvelle décision."); }
+ }
+ return <div className="missions">
+  <div className="mission-heading"><Button variant="ghost" asChild><a href="#/missions">Retour</a></Button><h1>Détail de mission</h1></div>
+  <div className="mission-content">
+   {lookup.isError || query.isError ? <p role="alert">Chargement impossible. <Button onClick={() => lookup.isError ? lookup.refetch() : query.refetch()}>Réessayer</Button></p> :
+    !direct && !canReadOrders ? <p>Ouvrez la mission par son identifiant depuis le registre.</p> :
+    !direct && !lookup.currentData || id && !data ? <p role="status">Chargement…</p> :
+    !data ? <p>Mission introuvable.</p> :
+    <>
+     <Card className="live-mission-section"><h2>{data.reference}</h2><p>Commande {data.orderReference} · {states[data.status] ?? data.status}</p>
+      <p>Affectation : {date(data.assignedAt)} · Clôture : {date(data.closedAt)}</p>
+      <p>État financier : {data.paymentStatus} · Préparation : {data.preparationStatus ?? "—"}</p>
+      {canReadOrders && <a href={"#/commandes/" + data.orderReference}>Consulter la commande</a>}
+     </Card>
+     <Card className="live-mission-section"><h3>Historique de la mission</h3>
+      <ol className="mission-steps">{data.events.map(event => <li key={event.revision}><div><b>{event.action}</b><small>{date(event.createdAt)} {event.reason ?? ""}</small></div></li>)}</ol>
+      {!data.events.length && <p>Aucun événement.</p>}
+      <small>La remise exige un OTP client ; blocage après cinq échecs. Aucun code affiché.</small>
+     </Card>
+     {canLocate && <LiveTracking id={data.id} />}
+     {canAssign && revocable(data.status) && <Card className="live-mission-section"><h3>Révoquer l’affectation</h3>
+      <p>Possible uniquement avant l’accusé de collecte et en l’absence d’incident bloquant.</p>
+      <Textarea aria-label="Motif de révocation" value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
+      <Button disabled={result.isLoading || reason.trim().length < 5} onClick={submit}>Confirmer la révocation</Button></Card>}
+     {notice && <p role="status">{notice}</p>}
+    </>}
+  </div>
+ </div>;
 }

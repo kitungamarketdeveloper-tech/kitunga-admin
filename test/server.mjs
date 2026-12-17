@@ -54,6 +54,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       req.on("end", () => res.end(data));
       return;
     }
+    if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
+      if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
+      else res.end(JSON.stringify({ path }));
+      return;
+    }
     if (path.startsWith("/admin/orders") || path.startsWith("/admin/escrow/orders/")) return res.end(JSON.stringify({ path }));
     if (path.startsWith("/dashboard?")) return res.end(JSON.stringify({ path }));
     if (path.startsWith("/admin/audit"))
@@ -110,6 +115,17 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for (const path of ["admin/missions?page=1", "admin/missions/ready-orders", "admin/missions/" + uid, "admin/missions/" + uid + "/tracking?route=true", "admin/missions/orders/" + uid + "/candidates", "admin/mission-incidents"]) {
+    assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
+    assert.equal((await request(path, "POST")).status, 404);
+  }
+  const assign = "admin/missions/orders/" + uid + "/assign";
+  assert.equal((await request(assign, "POST", { riderId: "invalid" })).status, 400);
+  assert.deepEqual(await (await request(assign, "POST", { riderId: uid, requestId: uid, extra: true })).json(), { riderId: uid, requestId: uid });
+  const revoke = "admin/missions/" + uid + "/revoke";
+  assert.equal((await request(revoke, "POST", { requestId: uid, expectedRevision: 0, reason: "test valide" })).status, 400);
+  assert.deepEqual(await (await request(revoke, "POST", { requestId: uid, expectedRevision: 2, reason: "  Motif valide  " })).json(), { requestId: uid, expectedRevision: 2, reason: "Motif valide" });
+  assert.equal((await request("admin/mission-incidents/" + uid + "/resolve", "POST", { resolution: "x" })).status, 400);
   for (const path of ["admin/orders?page=2&limit=20", "admin/orders/" + uid, "admin/escrow/orders/" + uid]) {
     assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
     assert.equal((await request(path, "POST")).status, 404);

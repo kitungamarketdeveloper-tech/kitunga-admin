@@ -295,6 +295,8 @@ export function AdminLayout({
               canAssign={can("missions.assign") && can("riders.location.read")}
               canPay={can("rider.pay.read")}
               canLocate={can("riders.location.read")}
+              canManageIncidents={can("missions.incidents.manage")}
+              canReadOrders={can("orders.read")}
             />
           </Suspense>
         ) : source === "accueil" || source === "commandes" ? (

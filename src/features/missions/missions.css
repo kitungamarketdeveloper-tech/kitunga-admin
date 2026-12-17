@@ -652,3 +652,9 @@
     min-height: 42px;
   }
 }
+
+.live-mission-section { margin-bottom: 16px; }
+.live-mission-section [data-slot="native-select-wrapper"] { margin-block: 8px; max-width: 480px; }
+.live-mission-section textarea { margin-block: 10px; }
+.live-mission-section .live-incident { padding: 14px 0; border-top: 1px solid var(--border); }
+.live-incident a { display: inline-block; margin-right: 12px; }
