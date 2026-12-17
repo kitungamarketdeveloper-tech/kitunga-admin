@@ -18,6 +18,11 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Transactions = lazy(() =>
+  import("../../features/transactions").then((m) => ({
+    default: m.Transactions,
+  })),
+);
 const Disputes = lazy(() =>
   import("../../features/disputes").then((m) => ({ default: m.Disputes })),
 );
@@ -171,7 +176,14 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "litiges" || disputeOrigin ? (
+        {id === "transactions" ? (
+          <Suspense fallback={<article>Chargement des mouvements…</article>}>
+            <Transactions
+              hash={hash}
+              canReconcile={can("reconciliation.read")}
+            />
+          </Suspense>
+        ) : id === "litiges" || disputeOrigin ? (
           <>
             <div hidden={!!reference}>
               <Suspense fallback={<article>Chargement des dossiers…</article>}>

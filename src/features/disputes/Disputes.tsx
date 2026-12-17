@@ -9,6 +9,7 @@ import { DisputesPage } from "./pages/DisputesPage";
 import { CasePage } from "./pages/CasePage";
 import { EscrowPage } from "./pages/EscrowPage";
 import { CaseJournalPage } from "./pages/CaseJournalPage";
+import "../../shared/ui/finance.css";
 import "./disputes.css";
 export function Disputes({
   hash,
