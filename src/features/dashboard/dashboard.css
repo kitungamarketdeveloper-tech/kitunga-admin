@@ -357,8 +357,13 @@
 .recent td strong {
   color: var(--green);
 }
-.recent td button,
-.order-detail button {
+.recent td [data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
   background: #eff8f1;
   border: none;
   height: 32px;
@@ -396,19 +401,13 @@
   background: #ffeded;
   color: #973535;
 }
-.recent nav,
-.order-detail {
+.recent nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
   justify-content: center;
   margin: 16px 0 0;
-}
-.order-detail {
-  background: #f1faf4;
-  margin: 0;
-  padding: 12px;
 }
 .recent nav button {
   padding: 0 10px;
@@ -484,10 +483,9 @@
     padding-inline: 11px;
   }
 }
-.overview .recent,
-.order-detail {
+.overview .recent {
   scroll-margin-top: calc(var(--bar) + 12px);
 }
-.recent td button {
+.recent td [data-slot="button"] {
   scroll-margin-top: calc(var(--bar) + 12px);
 }

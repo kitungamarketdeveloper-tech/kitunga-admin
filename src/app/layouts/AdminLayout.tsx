@@ -2,8 +2,16 @@ import { useEffect, useState } from "react";
 import { LibraryPage } from "../../features/media";
 import { SessionsPage, PermissionsPage } from "../../features/security";
 import { Auth, authApi, type Admin } from "../../features/auth";
+import { OrdersPage, OrderDetailsPage } from "../../features/orders";
+
 import { DashboardPage } from "../../features/dashboard";
-import { allowed, resolveRoute, routes, tools } from "../navigation/routes";
+import {
+  allowed,
+  orderReference,
+  resolveRoute,
+  routes,
+  tools,
+} from "../navigation/routes";
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
@@ -16,12 +24,34 @@ export function AdminLayout({
 }) {
   const can = (key: string) =>
     user.superAdmin || user.permissions.includes(key);
-  const [route, change] = useState(() => resolveRoute(location.hash));
+  const [hash, change] = useState(location.hash);
+  const route = resolveRoute(hash);
+  const reference = orderReference(hash);
+  const source =
+    reference && hash.endsWith("?from=accueil") ? "accueil" : route?.[0];
+
   const [open, toggle] = useState(false);
   const [signOut, { isLoading: leaving }] = authApi.useLogoutMutation();
   useEffect(() => {
-    const update = () => {
-      change(resolveRoute(location.hash));
+    const update = (e: HashChangeEvent) => {
+      const previous = orderReference(new URL(e.oldURL).hash);
+      if (orderReference(location.hash) && !previous) {
+        history.replaceState(
+          { returnHash: new URL(e.oldURL).hash || "#/accueil" },
+          "",
+        );
+      }
+      if (previous && !orderReference(location.hash)) {
+        requestAnimationFrame(() => {
+          const link = document.querySelector<HTMLElement>(
+            '[data-order="' + previous + '"]',
+          );
+          link?.focus({ preventScroll: true });
+          link?.scrollIntoView({ block: "nearest" });
+        });
+      }
+
+      change(location.hash);
       toggle(false);
       window.scrollTo(0, 0);
     };
@@ -29,8 +59,11 @@ export function AdminLayout({
     return () => window.removeEventListener("hashchange", update);
   }, []);
   useEffect(() => {
-    document.title = (route?.[1] ?? "Page introuvable") + " · Kitunga Market";
-  }, [route]);
+    document.title =
+      (reference
+        ? "Commande #" + reference
+        : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
+  }, [route, reference]);
   async function logout() {
     try {
       await signOut().unwrap();
@@ -66,7 +99,7 @@ export function AdminLayout({
       }}
     >
       <TopBar
-        key={id}
+        key={hash}
         user={user}
         links={links}
         logout={logout}
@@ -76,8 +109,23 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "accueil" ? (
-          <DashboardPage />
+        {source === "accueil" || source === "commandes" ? (
+          <>
+            <div hidden={!!reference}>
+              {source === "accueil" ? (
+                <DashboardPage canRead={can("orders.read")} />
+              ) : (
+                <OrdersPage />
+              )}
+            </div>
+            {reference && (
+              <OrderDetailsPage
+                reference={reference}
+                canAudit={can("audit.read")}
+                backTo={source}
+              />
+            )}
+          </>
         ) : (
           <article>
             {id === "mediatheque" ? (

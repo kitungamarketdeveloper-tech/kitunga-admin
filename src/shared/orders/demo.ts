@@ -26,6 +26,22 @@ export function demoOrders(day: string): Order[] {
         samples[(age + i) % samples.length];
       orders.push({
         reference: "KT" + String(4821 - orders.length).padStart(5, "0"),
+        commune: [
+          "Gombe",
+          "Barumbu",
+          "Lemba",
+          "Ngaliema",
+          "Lemba",
+          "Matete",
+          "Gombe",
+          "Bandalungwa",
+        ][(age + i) % samples.length],
+        origin:
+          producer === "Papa Jean"
+            ? "Limete"
+            : producer === "Mama Lucie"
+              ? "Masina"
+              : "Nsele",
         buyer,
         producer,
         amount,

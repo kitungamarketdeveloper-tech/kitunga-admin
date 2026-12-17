@@ -2,14 +2,16 @@ import { Button } from "./button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 export function Pagination({
   page,
+  alwaysVisible = false,
   total,
   onChange,
 }: {
   page: number;
+  alwaysVisible?: boolean;
   total: number;
   onChange: (page: number) => void;
 }) {
-  if (total < 2) return null;
+  if (!alwaysVisible && total < 2) return null;
   return (
     <nav data-slot="pagination" aria-label="Pagination">
       <Button
@@ -20,9 +22,11 @@ export function Pagination({
         <ChevronLeft />
         Précédent
       </Button>
-      <span aria-live="polite">
-        {page} / {total}
-      </span>
+      {!alwaysVisible && (
+        <span aria-live="polite">
+          {page} / {total}
+        </span>
+      )}
       <Button
         variant="outline"
         disabled={page >= total}

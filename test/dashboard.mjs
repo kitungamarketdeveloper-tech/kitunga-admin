@@ -8,12 +8,13 @@ test("Tableau de bord et commandes simulées", async (t) => {
     optimizeDeps: { noDiscovery: true },
   });
   t.after(() => vite.close());
-  const { summary, filterRows, inRange, today } = await vite.ssrLoadModule(
+  const { filterRows, inRange, today } = await vite.ssrLoadModule(
+    "/src/shared/orders/orders.ts",
+  );
+  const { summary } = await vite.ssrLoadModule(
     "/src/features/dashboard/model/orders.ts",
   );
-  const { demoOrders } = await vite.ssrLoadModule(
-    "/src/features/dashboard/model/demo.ts",
-  );
+  const { demoOrders } = await vite.ssrLoadModule("/src/shared/orders/demo.ts");
   const day = "2027-01-01";
   const orders = demoOrders(day);
   await t.test("Changement de date à Kinshasa", () => {

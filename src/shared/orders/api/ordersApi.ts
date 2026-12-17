@@ -1,8 +1,8 @@
-import { baseApi } from "../../../shared/api/baseApi";
-import type { Order } from "../model/orders";
-export const dashboardApi = baseApi.injectEndpoints({
+import { baseApi } from "../../api/baseApi";
+import type { Order } from "../orders";
+export const ordersApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    dashboardOrders: build.query<Order[], string>({
+    orders: build.query<Order[], string>({
       async queryFn(day) {
         if (!import.meta.env.DEV) return { data: [] };
         const mode = new URLSearchParams(location.search).get("dashboard");
@@ -11,7 +11,7 @@ export const dashboardApi = baseApi.injectEndpoints({
           return {
             error: { status: "CUSTOM_ERROR", error: "Simulation indisponible" },
           };
-        const { demoOrders } = await import("../model/demo");
+        const { demoOrders } = await import("../demo");
         return { data: demoOrders(day) };
       },
     }),

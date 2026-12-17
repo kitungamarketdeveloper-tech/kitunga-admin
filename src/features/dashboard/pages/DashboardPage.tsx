@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { dashboardApi } from "../api/dashboardApi";
-import { summary, today, money } from "../model/orders";
+import { ordersApi } from "../../../shared/orders/api/ordersApi";
+import { today, money } from "../../../shared/orders/orders";
+import { summary } from "../model/orders";
 import { Period } from "../components/Period";
 import { Activity } from "../components/Activity";
 import { RecentOrders } from "../components/RecentOrders";
@@ -26,14 +27,15 @@ const rules = [
   ["Incidents OTP", "4 tentatives puis blocage", ShieldCheck],
   ["Fonds en séquestre", "Aucune libération sans autorisation", Files],
 ] as const;
-export function DashboardPage() {
+export function DashboardPage({ canRead }: { canRead: boolean }) {
   const [days, period] = useState(7);
   const day = today();
   const {
-    currentData: orders,
+    currentData: data,
     isError,
     refetch,
-  } = dashboardApi.useDashboardOrdersQuery(day);
+  } = ordersApi.useOrdersQuery(day, { skip: !canRead });
+  const orders = canRead ? data : [];
   if (isError)
     return (
       <article>

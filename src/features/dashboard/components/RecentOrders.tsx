@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Search } from "lucide-react";
 import { Button } from "../../../shared/ui/button";
@@ -13,7 +13,7 @@ import {
   money,
   states,
   type Order,
-} from "../model/orders";
+} from "../../../shared/orders/orders";
 import { Period } from "./Period";
 const size = 6;
 export function RecentOrders({
@@ -26,32 +26,14 @@ export function RecentOrders({
   const [query, search] = useState(""),
     [state, select] = useState(""),
     [days, period] = useState(7),
-    [page, turn] = useState(1),
-    [id, show] = useState("");
+    [page, turn] = useState(1);
   const filtered = filterRows(inRange(orders, day, days), query, state);
   const pages = Math.ceil(filtered.length / size);
   const current = Math.min(page, pages || 1);
   const rows = filtered.slice((current - 1) * size, current * size);
-  const detail = rows.find((row) => row.reference === id);
-  const panel = useRef<HTMLDivElement>(null);
   const recent = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (id) {
-      panel.current?.focus({ preventScroll: true });
-      panel.current?.scrollIntoView({ block: "nearest" });
-    }
-  }, [id]);
-  function close() {
-    show("");
-    requestAnimationFrame(() =>
-      recent.current
-        ?.querySelector<HTMLButtonElement>("[data-order='" + id + "']")
-        ?.focus(),
-    );
-  }
   function change(n = 1) {
     turn(n);
-    show("");
   }
   function reset() {
     search("");
@@ -85,17 +67,13 @@ export function RecentOrders({
       header: "Actions",
       id: "actions",
       cell: ({ row }) => (
-        <Button
-          variant="ghost"
-          data-order={row.original.reference}
-          aria-expanded={row.original.reference === id}
-          onClick={() =>
-            id === row.original.reference
-              ? close()
-              : show(row.original.reference)
-          }
-        >
-          {row.original.reference === id ? "Fermer" : "Voir détail"}
+        <Button variant="ghost" asChild>
+          <a
+            data-order={row.original.reference}
+            href={"#/commandes/" + row.original.reference + "?from=accueil"}
+          >
+            Voir détail
+          </a>
         </Button>
       ),
     },
@@ -156,28 +134,6 @@ export function RecentOrders({
               : "Aucune donnée connectée"}
           </small>
         </div>
-        {detail && (
-          <div
-            className="order-detail"
-            ref={panel}
-            tabIndex={-1}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") close();
-            }}
-            role="region"
-            aria-label="Détail de commande"
-          >
-            <strong>
-              #{detail.reference} · {detail.buyer}
-            </strong>
-            <span>
-              {detail.day.split("-").reverse().join("/")} à {detail.time}
-            </span>
-            <span>Producteur · {detail.producer}</span>
-            <span>Fonds protégés · {money(detail.held)}</span>
-            <Button onClick={close}>Fermer</Button>
-          </div>
-        )}
         <DataTable
           columns={columns}
           data={rows}
