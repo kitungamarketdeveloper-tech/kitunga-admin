@@ -2,7 +2,7 @@ import {baseApi} from "../../../shared/api/baseApi";
 import type {Page,Payment,Disbursement,Observation,Run,Line,Finding,Statement,Rule,Journal,Account,Trial} from "../model/live";
 type Filter={page:number;currency?:string;state?:string;kind?:string};
 const params=(p:object)=>({...p,limit:20});
-export const transactionsApi=baseApi.enhanceEndpoints({addTagTypes:["LivePayments","LiveDisbursements","LiveObservations","LiveReconciliation","LiveLedger"]}).injectEndpoints({endpoints:b=>({
+export const transactionsApi=baseApi.enhanceEndpoints({addTagTypes:["LivePayments","LiveDisbursements","LiveObservations","LiveReconciliation","LiveLedger","LiveAlerts"]}).injectEndpoints({endpoints:b=>({
  payments:b.query<Page<Payment>,Filter>({query:p=>({url:"admin/payments",params:params(p)}),providesTags:["LivePayments"]}),
  payment:b.query<Payment,string>({query:id=>"admin/payments/"+id,providesTags:["LivePayments"]}),
  disbursements:b.query<Page<Disbursement>,Filter>({query:p=>({url:"admin/disbursements",params:params(p)}),providesTags:["LiveDisbursements"]}),
@@ -16,7 +16,7 @@ export const transactionsApi=baseApi.enhanceEndpoints({addTagTypes:["LivePayment
  reconciliationLines:b.query<Page<Line>,{id:string;page:number}>({query:({id,page})=>({url:"admin/reconciliation/runs/"+id+"/lines",params:params({page})}),providesTags:["LiveReconciliation"]}),
  reconciliationFindings:b.query<Page<Finding>,{page:number;id?:string;review?:string}>({query:({id,...p})=>({url:id?"admin/reconciliation/runs/"+id+"/findings":"admin/reconciliation/findings",params:params(p)}),providesTags:["LiveReconciliation"]}),
  reconciliationControls:b.query<{asOf:string;controls:{code:string;count:string}[]},void>({query:()=>"admin/reconciliation/controls",providesTags:["LiveReconciliation"]}),
- reviewFinding:b.mutation<unknown,{id:string;note:string}>({query:({id,note})=>({url:"admin/reconciliation/findings/"+id+"/review",method:"POST",body:{note}}),invalidatesTags:(_,e)=>e?[]:["LiveReconciliation"]}),
+ reviewFinding:b.mutation<unknown,{id:string;note:string}>({query:({id,note})=>({url:"admin/reconciliation/findings/"+id+"/review",method:"POST",body:{note}}),invalidatesTags:(_,e)=>e?[]:["LiveReconciliation","LiveAlerts"]}),
  importStatement:b.mutation<unknown,Statement>({query:body=>({url:"admin/reconciliation/statements",method:"POST",body}),invalidatesTags:(_,e)=>e?[]:["LiveReconciliation"]}),
  ledgerAccounts:b.query<Page<Account>,{page:number;currency?:string}>({query:p=>({url:"admin/ledger/accounts",params:params(p)}),providesTags:["LiveLedger"]}),
  ledgerJournals:b.query<Page<Journal>,{page:number;currency?:string}>({query:p=>({url:"admin/ledger/journals",params:params(p)}),providesTags:["LiveLedger"]}),

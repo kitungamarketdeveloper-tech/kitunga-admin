@@ -85,6 +85,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({path}));
       return;
     }
+    if (/^\/admin\/alerts(\/|\?|$)/.test(path)){
+      if(req.method==="POST"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      else res.end(JSON.stringify({path}));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -146,6 +151,10 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["admin/alerts?status=ACTIVE&page=1","admin/alerts/summary"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+  assert.deepEqual(await(await request("admin/alerts/"+uid+"/acknowledge","POST",{status:"CLOSED"})).json(),{});
+  assert.equal((await request("admin/alerts/"+uid+"/close","POST")).status,404);
+  assert.equal((await request("admin/alerts/invalid/acknowledge","POST")).status,404);
   for(const path of ["admin/rider-pay/rules","admin/rider-pay/earnings?page=1","admin/rider-pay/settlements"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.deepEqual(await(await request("admin/rider-pay/missions/"+uid+"/accrue","POST",{amount:"100"})).json(),{});
   const ruleWrite=body=>fetch("http://127.0.0.1:18139/api/admin/rider-pay/rules",{method:"PUT",headers:{cookie,"X-Kitunga":"admin"},body:JSON.stringify(body)});

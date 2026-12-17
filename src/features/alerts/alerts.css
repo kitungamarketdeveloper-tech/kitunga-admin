@@ -366,3 +366,8 @@
     font-size: 12px;
   }
 }
+
+.live-alerts{display:grid;gap:16px;overflow-wrap:anywhere;}
+.live-alerts dl{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:8px;}
+.live-alerts .ds-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
+.al-critical{color:#a52727;font-weight:600;}

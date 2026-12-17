@@ -26,6 +26,8 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/alerts",
+  "/admin/alerts/summary",
   "/admin/rider-pay/rules",
   "/admin/rider-pay/earnings",
   "/admin/rider-pay/settlements",
@@ -140,6 +142,7 @@ async function api(req, res, url) {
     riderSettlement = path === "/admin/rider-pay/settlements" && req.method === "POST",
     riderAccrue = new RegExp("^/admin/rider-pay/missions/"+uuid+"/accrue$","i").test(path),
     riderWrite = riderRuleWrite || riderSettlement || riderAccrue,
+    alertAck = new RegExp("^/admin/alerts/"+uuid+"/acknowledge$","i").test(path),
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -149,7 +152,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue || alertAck;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -214,7 +217,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite || alertAck) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -228,6 +231,7 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (alertAck) payload="{}";
     if (riderWrite) {
       try{
         const d=payload.length?JSON.parse(payload.toString()):{};
@@ -388,7 +392,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite || alertAck ? "" : url.search),
       payload,
       s.accessToken,
       agent,

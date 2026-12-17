@@ -28,6 +28,7 @@ export function LiveIncidents({ canManage }: { canManage: boolean }) {
     {!query.currentData.items.length && <p>Aucun incident sur cette page.</p>}
     {query.currentData.items.map(item => <section className="live-incident" key={item.id}>
      <b>{item.kind} · {item.mission.reference}</b>
+     <small>Incident : {item.id}</small>
      <p>{item.reason} · {date(item.createdAt)}</p>
      <a href={"#/missions/" + item.missionId}>Consulter la mission</a>
      {item.kind === "OTP_LOCKED" && !item.resolvedAt && <p>Blocage OTP : instruction du litige nécessaire.</p>}

@@ -1,63 +1,10 @@
-import { ArrowRight } from "lucide-react";
-import { Card } from "../../../shared/ui/card";
-import { Button } from "../../../shared/ui/button";
-import { state, type Incident } from "../model/incidents";
-export function NetworksPage({ orange }: { orange?: Incident }) {
-  return (
-    <div className="al-net">
-      <h2>Disponibilité des opérateurs</h2>
-      <div className="ds-metrics">
-        {["M-Pesa", "Airtel Money", "Orange Money"].map((name, index) => (
-          <Card key={name}>
-            <h3>{name}</h3>
-            <div className={"ds-note " + (index === 2 ? "warning" : "")}>
-              {index === 2 ? "Réponses retardées" : "Opérationnel"}
-            </div>
-            <small>
-              {index === 2 && orange
-                ? "Alerte · " + state(orange)
-                : index === 2
-                  ? "Alerte non disponible"
-                  : "Aucune alerte réseau ouverte"}
-            </small>
-          </Card>
-        ))}
-      </div>
-      <div className="ds-note warning">
-        <b>Ces statuts ne proviennent pas de sondes réseau en temps réel</b>
-        <small>
-          Données simulées. Vérifier les retours des prestataires avant toute
-          annonce de rétablissement.
-        </small>
-      </div>
-      <Card className="al-controls">
-        <h3>Contrôles recommandés</h3>
-        <ol>
-          {[
-            "Tracer la référence de chaque tentative et le statut réseau",
-            "Surveiller les retards et les codes d’erreur par opérateur",
-            "Éviter les doubles débits et les paiements simultanés",
-            "Appliquer l’idempotence avant toute relance",
-          ].map((v) => (
-            <li key={v}>{v}</li>
-          ))}
-        </ol>
-      </Card>
-      {orange && (
-        <Button asChild>
-          <a
-            className="al-wide al-primary"
-            href={"#/alertes/" + orange.id + "?from=reseaux"}
-          >
-            Ouvrir l’alerte Orange Money <ArrowRight />
-          </a>
-        </Button>
-      )}
-      <Button asChild>
-        <a href="#/alertes/journal?from=reseaux">
-          Consulter le journal de traitement <ArrowRight />
-        </a>
-      </Button>
-    </div>
-  );
+import {Card} from "../../../shared/ui/card";
+import {Button} from "../../../shared/ui/button";
+import {alertsApi} from "../api/alertsApi";
+import {controlLabels,date} from "../model/live";
+export function NetworksPage({can}:{can:(p:string)=>boolean}){
+ const allowed=can("reconciliation.read"),q=alertsApi.useAlertControlsQuery(undefined,{skip:!allowed,pollingInterval:30000}),d=q.currentData;
+ return <div className="live-alerts"><Card><h3>Surveillance des transactions et réseaux</h3><p>Les opérateurs M-Pesa, Airtel Money et Orange Money ne disposent pas ici de sondes réseau en temps réel. Les indicateurs ci-dessous proviennent des contrôles internes, sans présumer de leur disponibilité.</p>
+ {!allowed?<p>Permission reconciliation.read requise pour les contrôles financiers.</p>:q.isError?<p role="alert">Contrôles indisponibles. <Button onClick={()=>q.refetch()}>Réessayer</Button></p>:!d?<p>Chargement…</p>:<><p>Dernier instantané : {date(d.asOf)} · actualisation toutes les 30 secondes</p><div className="ds-metrics">{d.controls.map(c=><Card key={c.code}><h3>{controlLabels[c.code]??c.code}</h3><strong className={c.count!=="0"?"al-critical":""}>{c.count}</strong></Card>)}</div><p>Les compteurs d’observations sont historiques et ne représentent pas nécessairement des dossiers encore ouverts.</p><Button disabled={q.isFetching} onClick={()=>q.refetch()}>Actualiser</Button></>}
+ </Card><Card><h3>Registres de vérification</h3><p>Un résultat PSP incertain ne doit jamais entraîner une nouvelle émission automatique.</p><div className="ds-chips">{can("payments.read")&&<Button asChild><a href="#/transactions/paiements">Encaissements</a></Button>}{can("disbursements.read")&&<Button asChild><a href="#/transactions/decaissements">Décaissements</a></Button>}{allowed&&<Button asChild><a href="#/transactions/rapprochements">Rapprochements</a></Button>}</div></Card></div>;
 }

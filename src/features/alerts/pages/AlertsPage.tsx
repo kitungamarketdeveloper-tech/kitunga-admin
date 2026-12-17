@@ -1,113 +1,30 @@
-import { useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
-import { Button } from "../../../shared/ui/button";
-import { Card } from "../../../shared/ui/card";
-import { Input } from "../../../shared/ui/input";
-import { NativeSelect } from "../../../shared/ui/native-select";
-import { FinanceMetrics } from "../../../shared/ui/finance-metrics";
-import { AlertTable } from "../components/AlertTable";
-import { filter, metrics, priorities, type Incident } from "../model/incidents";
-export function AlertsPage({ rows, day }: { rows: Incident[]; day: string }) {
-  const [q, query] = useState(""),
-    [priority, select] = useState(""),
-    [period, range] = useState(""),
-    [tab, choose] = useState("");
-  const m = metrics(rows),
-    visible = filter(rows, day, q, priority, period, tab);
-  return (
-    <div className="ds-register al-list">
-      <FinanceMetrics
-        items={[
-          ["Alertes à traiter", m.open, m.critical + " à traiter en priorité"],
-          [
-            "Sécurité OTP",
-            m.otp,
-            m.otp ? "Livraison suspendue" : "Aucune alerte OTP ouverte",
-          ],
-          [
-            "Réseaux Mobile Money",
-            m.networks,
-            "Incidents de paiement et de réseau",
-          ],
-        ]}
-      />
-      <div className="ds-note warning">
-        <div>
-          <b>
-            {m.otp
-              ? "Prioriser l’incident OTP et vérifier les anomalies de paiement"
-              : "Vérifier les incidents avant toute intervention"}
-          </b>
-          <small>
-            Les fonds restent protégés. Une alerte ne déclenche ni déblocage, ni
-            remboursement, ni nouvelle tentative de payout.
-          </small>
-        </div>
-      </div>
-      <div className="ds-row">
-        <div>
-          <h2>Incidents et signaux opérationnels</h2>
-          <small aria-live="polite">
-            {visible.length} alerte{visible.length !== 1 ? "s" : ""} sur{" "}
-            {rows.length} · {m.open} à traiter
-          </small>
-        </div>
-        <Button asChild>
-          <a href="#/alertes/reseaux">
-            Surveillance des réseaux <ArrowRight />
-          </a>
-        </Button>
-      </div>
-      <Card className="ds-filters">
-        <div>
-          <Search size={18} />
-          <Input
-            type="search"
-            aria-label="Rechercher une alerte"
-            placeholder="Référence, incident ou équipe…"
-            value={q}
-            onChange={(e) => query(e.target.value)}
-          />
-        </div>
-        <NativeSelect
-          aria-label="Priorité"
-          value={priority}
-          onChange={(e) => select(e.target.value)}
-        >
-          <option value="">Priorité</option>
-          {priorities.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Date de réception"
-          value={period}
-          onChange={(e) => range(e.target.value)}
-        >
-          <option value="">Date de réception</option>
-          <option value="1">Aujourd’hui</option>
-          <option value="7">7 derniers jours</option>
-          <option value="30">30 derniers jours</option>
-        </NativeSelect>
-      </Card>
-      <div className="ds-chips">
-        {[
-          ["", "Toutes"],
-          ["critical", "Critiques"],
-          ["networks", "Paiements & réseaux"],
-          ["producers", "Producteurs"],
-          ["closed", "Clôturées"],
-        ].map(([v, label]) => (
-          <Button key={v} aria-pressed={tab === v} onClick={() => choose(v)}>
-            {label}
-          </Button>
-        ))}
-      </div>
-      <AlertTable
-        key={JSON.stringify([q, priority, period, tab])}
-        rows={visible}
-      />
-      <a href="#/alertes/journal">Consulter le journal de traitement</a>
-    </div>
-  );
+import {useEffect,useState} from "react";
+import {Card} from "../../../shared/ui/card";
+import {Button} from "../../../shared/ui/button";
+import {NativeSelect} from "../../../shared/ui/native-select";
+import {DataTable} from "../../../shared/ui/data-table";
+import {Pagination} from "../../../shared/ui/pagination";
+import {alertsApi} from "../api/alertsApi";
+import {LiveAlertDetail} from "../components/LiveAlertDetail";
+import {allowedSources,date,sources,statuses,totals,type Source,type Status} from "../model/live";
+export function AlertsPage({can,closedOnly=false}:{can:(p:string)=>boolean;closedOnly?:boolean}){
+ const [page,setPage]=useState(1),[status,setStatus]=useState<Status|"ACTIVE">("ACTIVE"),[source,setSource]=useState<Source|"">(""),[priority,setPriority]=useState<1|2|undefined>(),[selected,setSelected]=useState("");
+ const allowed=allowedSources(can);
+ const summary=alertsApi.useAlertSummaryQuery(undefined,{pollingInterval:30000});
+ const q=alertsApi.useAlertRegisterQuery({page,status:closedOnly?"CLOSED":status,...(source&&allowed.includes(source)?{source}:{}),...(priority?{priority}:{})},{pollingInterval:30000}),d=q.currentData;
+ const item=d?.items.find(a=>a.id===selected),m=summary.currentData?totals(summary.currentData):null;
+ const pages=d?Math.ceil(d.total/d.limit):0;
+ useEffect(()=>{if(d&&page>Math.max(1,pages))setPage(Math.max(1,pages));},[d,page,pages]);
+ function reset(){setPage(1);setSelected("");}
+ return <div className="live-alerts">
+ {!closedOnly&&<Card><h3>Synthèse des alertes actives</h3>{summary.isError?<p role="alert">Synthèse indisponible. <Button onClick={()=>summary.refetch()}>Réessayer</Button></p>:!m?<p>Chargement…</p>:<><div className="ds-metrics">{[["Actives",m.active],["Critiques",m.critical],["À prendre en charge",m.open],["Prises en charge",m.acknowledged]].map(([label,n])=><Card key={label}><h3>{label}</h3><strong>{n}</strong></Card>)}</div><p>Sources visibles : {allowed.map(s=>sources[s].label).join(", ")}. Actualisation toutes les 30 secondes.</p></>}</Card>}
+ <div className="ds-note warning">La prise en charge d’une alerte ne libère pas les fonds et ne clôture pas le dossier métier. La clôture provient du traitement de la source.</div>
+ <Card className="ds-filters"><NativeSelect aria-label="Source" value={source} onChange={e=>{setSource(e.target.value as Source|"");reset();}}><option value="">Toutes les sources autorisées</option>{allowed.map(s=><option key={s} value={s}>{sources[s].label}</option>)}</NativeSelect>
+ {!closedOnly&&<NativeSelect aria-label="État" value={status} onChange={e=>{setStatus(e.target.value as Status|"ACTIVE");reset();}}><option value="ACTIVE">Actives</option><option value="OPEN">À prendre en charge</option><option value="ACKNOWLEDGED">Prises en charge</option><option value="CLOSED">Clôturées</option></NativeSelect>}
+ <NativeSelect aria-label="Priorité" value={priority??""} onChange={e=>{setPriority(e.target.value?Number(e.target.value) as 1|2:undefined);reset();}}><option value="">Toutes priorités</option><option value="1">Critique</option><option value="2">Normale</option></NativeSelect><Button disabled={q.isFetching} onClick={()=>{q.refetch();summary.refetch();}}>Actualiser</Button></Card>
+ <Card><h3>{closedOnly?"Historique des clôtures":"Registre des alertes"}</h3>{q.isError?<p role="alert">Registre indisponible. <Button onClick={()=>q.refetch()}>Réessayer</Button></p>:!d?<p>Chargement…</p>:<><DataTable caption="Alertes" data={d.items} empty="Aucune alerte dans ce périmètre." columns={[
+ {header:"Source",accessorFn:a=>sources[a.source].label},{header:"Dossier",accessorKey:"sourceId"},{header:"Priorité",cell:({row})=><span className={row.original.priority===1?"al-critical":""}>{row.original.priority===1?"Critique":"Normale"}</span>},{header:"État",accessorFn:a=>statuses[a.status]},{header:"Ouverture",accessorFn:a=>date(a.createdAt)},{header:"Actions",id:"actions",cell:({row})=><Button onClick={()=>setSelected(row.original.id)}>Consulter</Button>}
+ ]}/><div className="ds-row">{d.total} alerte(s)<Pagination page={page} total={pages} onChange={n=>{setPage(n);setSelected("");}}/></div></>}</Card>
+ {selected&&!item&&d&&<p role="status">L’alerte a quitté ce registre. Consultez les alertes clôturées ou changez le filtre.</p>}
+ {item&&<LiveAlertDetail key={item.id} alert={item} can={can} close={()=>setSelected("")}/>}</div>;
 }

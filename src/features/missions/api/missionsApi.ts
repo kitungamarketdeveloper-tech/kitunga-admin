@@ -1,7 +1,7 @@
 import { baseApi } from "../../../shared/api/baseApi";
 import type { Page, PageQuery, ReadyOrder, Candidates, Mission, MissionDetail, Incident, Tracking } from "../model/live";
 
-export const missionsApi = baseApi.enhanceEndpoints({ addTagTypes: ["LiveMission", "ReadyMissionOrder", "MissionIncident"] }).injectEndpoints({
+export const missionsApi = baseApi.enhanceEndpoints({ addTagTypes: ["LiveMission", "ReadyMissionOrder", "MissionIncident", "LiveAlerts"] }).injectEndpoints({
  endpoints: build => ({
   missionRegister: build.query<Page<Mission>, PageQuery>({
    query: params => ({ url: "admin/missions", params }), providesTags: ["LiveMission"],
@@ -35,7 +35,7 @@ export const missionsApi = baseApi.enhanceEndpoints({ addTagTypes: ["LiveMission
   }),
   resolveMissionIncident: build.mutation<Incident, { id: string; resolution: string }>({
    query: ({ id, resolution }) => ({ url: "admin/mission-incidents/" + encodeURIComponent(id) + "/resolve", method: "POST", body: { resolution } }),
-   invalidatesTags: (_, error) => error ? [] : ["MissionIncident", "LiveMission"],
+   invalidatesTags: (_, error) => error ? [] : ["MissionIncident", "LiveMission", "LiveAlerts"],
   }),
  }),
 });

@@ -71,7 +71,7 @@ export function resolveRoute(hash: string) {
   if (/^#\/audit\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(hash))
     return routes.find(([id]) => id === "audit");
   if (
-    /^#\/alertes\/(reseaux|journal(\?from=reseaux)?|AL-\d{3}(\/cloture|\?from=(reseaux|journal))?)$/.test(
+    /^#\/alertes\/(historique|reseaux|journal(\?from=reseaux)?|AL-\d{3}(\/cloture|\?from=(reseaux|journal))?)$/.test(
       hash,
     )
   )
