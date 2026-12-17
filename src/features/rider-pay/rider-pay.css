@@ -258,3 +258,8 @@
     padding: 10px;
   }
 }
+
+.live-rider{display:grid;gap:16px;overflow-wrap:anywhere;}
+.live-rider input,.live-rider select{margin:8px 0;}
+.live-rider-drawer{top:0!important;left:auto!important;right:0!important;transform:none!important;translate:none!important;height:100dvh;max-height:100dvh!important;width:min(100vw,520px)!important;overflow-y:auto;border-radius:0!important;}
+.live-rider-drawer label{display:block;margin:12px 0;}

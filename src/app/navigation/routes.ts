@@ -77,7 +77,8 @@ export function resolveRoute(hash: string) {
   )
     return routes.find(([id]) => id === "alertes");
   if (
-    /^#\/remunerations\/(politique|droits|KT\d{5,}(\/(controle|politique))?)$/.test(
+    /^#\/remunerations\?mission=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(hash) ||
+    /^#\/remunerations\/(politique|droits|reglements|soldes|KT\d{5,}(\/(controle|politique))?)$/.test(
       hash,
     )
   )

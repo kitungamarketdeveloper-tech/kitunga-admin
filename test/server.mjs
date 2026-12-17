@@ -15,7 +15,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       res.writeHead(204);
       return res.end();
     }
-    if (path.endsWith("/refresh")) {
+    if (path === "/auth/admin/refresh") {
       count++;
       return res.end(
         JSON.stringify({ accessToken: "next", refreshToken: "rotated" }),
@@ -80,6 +80,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({path}));
       return;
     }
+    if (/^\/admin\/rider-pay(\/|\?|$)/.test(path)){
+      if(req.method==="POST"||req.method==="PUT"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      else res.end(JSON.stringify({path}));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -141,6 +146,15 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["admin/rider-pay/rules","admin/rider-pay/earnings?page=1","admin/rider-pay/settlements"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+  assert.deepEqual(await(await request("admin/rider-pay/missions/"+uid+"/accrue","POST",{amount:"100"})).json(),{});
+  const ruleWrite=body=>fetch("http://127.0.0.1:18139/api/admin/rider-pay/rules",{method:"PUT",headers:{cookie,"X-Kitunga":"admin"},body:JSON.stringify(body)});
+  assert.equal((await ruleWrite({currency:"USD",amount:"1.5"})).status,400);
+  assert.deepEqual(await(await ruleWrite({currency:"USD",amount:"150"})).json(),{currency:"USD",amount:"150"});
+  const settlement={riderId:uid,requestId:uid,currency:"USD",missionIds:[uid],method:"BANK",reference:"ref-test",proofReference:"proof-test",paidAt:"2020-01-01T00:00:00Z"};
+  assert.equal((await request("admin/rider-pay/settlements","POST",{...settlement,missionIds:[uid,uid]})).status,400);
+  assert.deepEqual(await(await request("admin/rider-pay/settlements","POST",{...settlement,amount:"1"})).json(),settlement);
+  assert.equal((await request("admin/rider-pay/settlements/"+uid,"DELETE")).status,404);
   for(const path of ["admin/payments?page=1","admin/payments/"+uid+"/observations","admin/disbursements","admin/disbursements/rules","admin/reconciliation/runs","admin/reconciliation/runs/"+uid+"/lines","admin/reconciliation/findings","admin/reconciliation/controls","admin/ledger/trial-balance","admin/ledger/journals/"+uid])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.equal((await request("admin/payments/"+uid+"/force-success","POST")).status,404);
   assert.deepEqual(await(await request("admin/payments/"+uid+"/refresh","POST",{extra:true})).json(),{});

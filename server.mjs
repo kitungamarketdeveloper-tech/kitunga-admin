@@ -26,6 +26,9 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/rider-pay/rules",
+  "/admin/rider-pay/earnings",
+  "/admin/rider-pay/settlements",
   "/admin/payments",
   "/admin/disbursements",
   "/admin/disbursements/rules",
@@ -133,6 +136,10 @@ async function api(req, res, url) {
     financeReview = new RegExp("^/admin/reconciliation/findings/"+uuid+"/review$","i").test(path),
     financeImport = path === "/admin/reconciliation/statements",
     financeWrite = financeRefresh || financeRefund || financeReview || financeImport,
+    riderRuleWrite = path === "/admin/rider-pay/rules" && req.method === "PUT",
+    riderSettlement = path === "/admin/rider-pay/settlements" && req.method === "POST",
+    riderAccrue = new RegExp("^/admin/rider-pay/missions/"+uuid+"/accrue$","i").test(path),
+    riderWrite = riderRuleWrite || riderSettlement || riderAccrue,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -142,7 +149,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -155,7 +162,7 @@ async function api(req, res, url) {
     ? "POST"
     : categoryImageDelete ? "DELETE" : operator || userPatch || kycPatch || catalogPatch
       ? "PATCH"
-      : binding || categoryUpdate
+      : binding || categoryUpdate || riderRuleWrite
         ? "PUT"
         : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead || disputeRead || financeRead
           ? "GET"
@@ -207,7 +214,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -217,10 +224,24 @@ async function api(req, res, url) {
     let length = 0;
     for await (const chunk of req) {
       length += chunk.length;
-      if (length > (upload ? 5 * 1024 * 1024 + 8192 : (financeImport ? 1048576 : disputeWrite ? 24576 : 4096))) return send(413);
+      if (length > (upload ? 5 * 1024 * 1024 + 8192 : (financeImport ? 1048576 : (disputeWrite || riderSettlement) ? 24576 : 4096))) return send(413);
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (riderWrite) {
+      try{
+        const d=payload.length?JSON.parse(payload.toString()):{};
+        const isUuid=v=>typeof v==="string"&&new RegExp("^"+uuid+"$","i").test(v);
+        if(riderRuleWrite){
+          if(!["USD","CDF"].includes(d.currency)||typeof d.amount!=="string"||!/^[1-9][0-9]{0,15}$/.test(d.amount)||BigInt(d.amount)>9000000000000000n)return send(400);
+          payload=JSON.stringify({currency:d.currency,amount:d.amount});
+        }else if(riderSettlement){
+          const ref=(v,max)=>typeof v==="string"&&v.trim().length>=3&&v.trim().length<=max;
+          if(!isUuid(d.riderId)||!isUuid(d.requestId)||!["USD","CDF"].includes(d.currency)||!["BANK","CASH"].includes(d.method)||!Array.isArray(d.missionIds)||d.missionIds.length<1||d.missionIds.length>100||d.missionIds.some(v=>!isUuid(v))||new Set(d.missionIds).size!==d.missionIds.length||!ref(d.reference,128)||!ref(d.proofReference,500)||typeof d.paidAt!=="string"||!/(Z|[+-]\d{2}:\d{2})$/.test(d.paidAt)||!Number.isFinite(Date.parse(d.paidAt))||Date.parse(d.paidAt)>Date.now())return send(400);
+          payload=JSON.stringify({riderId:d.riderId,requestId:d.requestId,currency:d.currency,missionIds:d.missionIds,method:d.method,reference:d.reference.trim(),proofReference:d.proofReference.trim(),paidAt:d.paidAt});
+        }else payload="{}";
+      }catch{return send(400);}
+    }
     if (financeWrite) {
       try {
         const d=payload.length?JSON.parse(payload.toString()):{};
@@ -367,7 +388,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite ? "" : url.search),
       payload,
       s.accessToken,
       agent,
