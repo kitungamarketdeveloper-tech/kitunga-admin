@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { authenticatedRequest } from "./server/authenticated-request.mjs";
 import { createFleetRelay } from "./server/fleet-relay.mjs";
+import { readMapsConfig, mayReadMaps, mapsCsp, mapsHtml } from "./server/google-maps-config.mjs";
+const mapsConfig = readMapsConfig(process.env);
 const secure = process.env.NODE_ENV === "production";
 const rawBase = process.env.API_BASE || (secure ? "" : "http://localhost:3000/api/v1");
 function validBase(raw) {
@@ -62,6 +64,7 @@ const allowed = new Set([
   "/admin/users/access-catalog",
   "/admin/missions",
   "/admin/tracking/fleet",
+  "/admin/tracking/map/config",
   "/admin/missions/ready-orders",
   "/admin/mission-incidents",
   "/admin/audit",
@@ -111,6 +114,8 @@ async function api(req, res, url) {
     orderEscrow = new RegExp("^/admin/escrow/orders/" + uuid + "$", "i").test(path),
     missionRead = new RegExp("^/admin/missions/" + uuid + "(/tracking)?$", "i").test(path) ||
       new RegExp("^/admin/missions/orders/" + uuid + "/candidates$", "i").test(path),
+    missionRoute = new RegExp("^/admin/missions/" + uuid + "/route$", "i").test(path),
+    mapConfig = path === "/admin/tracking/map/config",
     missionAssign = new RegExp("^/admin/missions/orders/" + uuid + "/assign$", "i").test(path),
     missionRevoke = new RegExp("^/admin/missions/" + uuid + "/revoke$", "i").test(path),
     incidentResolve = new RegExp("^/admin/mission-incidents/" + uuid + "/resolve$", "i").test(path),
@@ -166,7 +171,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || personalOthers || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue || alertAck;
+    post = open.has(path) || logout || upload || personal || personalOthers || administrative || missionWrite || missionRoute || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue || alertAck;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -229,9 +234,17 @@ async function api(req, res, url) {
     sessions.delete(id);
     return send(logout ? 204 : 401);
   }
+  if (mapConfig) {
+    if (url.search) return send(400);
+    const result = await authenticateAdmin(id, s, agent);
+    if (sessions.get(id) !== s || s.until <= Date.now()) return send(401);
+    if (result.status !== 200) return send(result.status);
+    return mayReadMaps(result.data) ? send(200, mapsConfig) : send(403);
+  }
+  if (missionRoute && url.search) return send(400);
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite || alertAck) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || missionRoute || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite || alertAck) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -245,6 +258,13 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (missionRoute) {
+      try {
+        const data = payload.length ? JSON.parse(payload.toString()) : {};
+        if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length) return send(400);
+        payload = "{}";
+      } catch { return send(400); }
+    }
     if (alertAck) payload="{}";
     if (riderWrite) {
       try{
@@ -430,15 +450,13 @@ async function api(req, res, url) {
   if (result.status === 401) sessions.delete(id);
   send(result.status, result.data);
 }
-const relay = createFleetRelay({
-  base, sessions, cookieName: cookie,
-  authenticate: (id, session, agent) => authenticatedRequest({
+const authenticateAdmin = (id, session, agent) => authenticatedRequest({
     session,
     run: token => call(auth + "me", undefined, token, agent),
     refresh: refreshToken => call(auth + "refresh", JSON.stringify({ refreshToken }), null, agent),
     invalidate: () => { if (sessions.get(id) === session) sessions.delete(id); },
-  }),
-});
+  });
+const relay = createFleetRelay({ base, sessions, cookieName: cookie, authenticate: authenticateAdmin });
 const types = {
   html: "text/html; charset=utf-8",
   css: "text/css",
@@ -450,10 +468,10 @@ createServer(async (req, res) => {
   const nonce = randomBytes(18).toString("base64");
   res.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; style-src 'self' 'nonce-${nonce}'; img-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'`,
+    mapsCsp(nonce, mapsConfig.enabled),
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Referrer-Policy", mapsConfig.enabled ? "strict-origin-when-cross-origin" : "no-referrer");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   if (secure) res.setHeader("Strict-Transport-Security","max-age=31536000");
@@ -488,14 +506,7 @@ createServer(async (req, res) => {
     res.setHeader("Content-Type", types[file.split(".").pop()]);
     if (file === "/index.html") {
       res.setHeader("Cache-Control", "no-store");
-      return res.end(
-        bytes
-          .toString()
-          .replace(
-            "<head>",
-            `<head><meta name="style-nonce" content="${nonce}">`,
-          ),
-      );
+      return res.end(mapsHtml(bytes.toString(), nonce, mapsConfig.enabled));
     }
     res.end(bytes);
   } catch {
