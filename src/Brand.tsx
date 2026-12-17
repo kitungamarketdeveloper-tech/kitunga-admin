@@ -1,9 +1,9 @@
-import { Sprout } from "lucide-react";
+import logo from "./assets/kitunga_market.svg";
 export function Brand() {
   return (
     <div className="brand">
       <span>
-        <Sprout size={26} />
+        <img src={logo} alt="" />
       </span>
       <div>
         KITUNGA MARKET<small>Panel d’administration</small>

@@ -1,0 +1,337 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./components/ui";
+@font-face {
+  font-family: EverydaySans;
+  src: url("./assets/EverydaySans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --title: EverydaySans, "Inter Variable", sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.brand {
+  font-family: var(--title);
+  font-weight: 700;
+}
+.brand small {
+  font-family: "Inter Variable", sans-serif;
+}
+.auth {
+  grid-template-columns: 38.33333% minmax(0, 1fr);
+  font-size: 14px;
+}
+.auth aside {
+  padding: 58px 11% 42px;
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: none;
+}
+.auth aside:before,
+.auth aside:after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff0e;
+  z-index: -1;
+}
+.auth aside:before {
+  width: 446px;
+  height: 446px;
+  top: -150px;
+  right: -204px;
+}
+.auth aside:after {
+  height: 472px;
+  width: 472px;
+  bottom: -78px;
+  left: -186px;
+}
+.auth .brand {
+  gap: 21px;
+  font-size: 16px;
+  line-height: 19px;
+}
+.auth .brand small {
+  line-height: 17px;
+}
+.auth aside section {
+  margin: auto 0 0;
+}
+.auth aside h1 {
+  font-size: clamp(25px, 2.917vw, 50px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 32px 0 47px;
+}
+.auth aside p {
+  max-width: 470px;
+  color: #e0f1e5;
+  font-size: 16px;
+  line-height: 23px;
+  margin: 0;
+}
+.auth .benefits {
+  margin: clamp(56px, 11.55vh, 132px) 0 clamp(40px, 7.6vh, 90px);
+  font-weight: 500;
+}
+.auth .benefits svg {
+  width: 38px;
+  height: 38px;
+}
+.auth .benefits div {
+  gap: 16px;
+}
+.auth .benefits div + div {
+  margin-top: 22px;
+}
+.auth aside > small {
+  border-top: 1px solid #ffffff35;
+  padding-top: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #e0f1e5;
+}
+.auth article {
+  position: relative;
+  padding: 60px 5% 80px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auth article > small {
+  position: absolute;
+  bottom: 44px;
+  color: #65766b;
+  font-size: 11px;
+}
+.auth .auth-card {
+  display: block;
+  width: min(540px, 100%);
+  background: white;
+  border: 1px solid #dce6df;
+  border-radius: 20px;
+  padding: 40px 47px 37px;
+  box-shadow: none;
+  min-height: 370px;
+}
+.auth .login {
+  min-height: 470px;
+}
+.auth .mfa,
+.auth .recovery {
+  min-height: 414px;
+}
+.auth .invalid {
+  min-height: 452px;
+}
+.auth .sent,
+.auth .denied {
+  min-height: 421px;
+}
+.auth .reset {
+  min-height: 535px;
+}
+.auth .reauth {
+  min-height: 492px;
+}
+.auth form {
+  padding: 0;
+  width: 100%;
+  border: 0;
+  box-shadow: none;
+}
+.auth h2 {
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -0.38px;
+}
+.auth form p {
+  color: #65766b;
+  line-height: 18px;
+  font-size: 13px;
+  letter-spacing: -0.08px;
+  margin: 16px 0 24px;
+  overflow-wrap: anywhere;
+}
+.auth .field + .field {
+  margin-top: 11px;
+}
+.auth [data-slot="label"] {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+.auth [data-slot="input"],
+.auth .otp {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  height: 52px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 0 16px;
+  box-shadow: none;
+  font-size: 14px;
+}
+.auth :is([data-slot="input"], .otp):focus-within {
+  border-color: var(--green);
+  outline: 2px solid #1e784526;
+}
+.auth .otp input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.auth .otp {
+  position: relative;
+  overflow: hidden;
+}
+.auth .hint,
+.auth input::placeholder {
+  color: #65766b;
+}
+.auth .invalid .otp {
+  border-color: #cc2020;
+}
+.auth .invalid .hint {
+  color: #bb211b;
+}
+.auth .password input {
+  padding-right: 50px;
+}
+.auth .password button {
+  top: 6px;
+  right: 5px;
+  width: 40px;
+  height: 40px;
+}
+.auth button {
+  font-weight: 600;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.auth .forgot,
+.auth .activate {
+  font-size: 12px;
+  height: auto;
+  line-height: 16px;
+  padding: 0;
+  margin: 7px 0 0 auto;
+}
+.auth .primary,
+.auth .back {
+  width: 100%;
+  height: 50px;
+  padding: 0;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.auth .forgot + .primary {
+  margin-top: 16px;
+}
+.auth .back {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+}
+.auth .state {
+  border-radius: 50%;
+  background: #e8f5eb;
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  height: 54px;
+  width: 54px;
+  margin-bottom: 22px;
+}
+.auth .state svg {
+  width: 23px;
+  height: 23px;
+}
+.auth .denied .state,
+.auth [role="alert"] {
+  background: #fff2f1;
+  color: #b8221a;
+}
+.auth [role="alert"] {
+  display: flex;
+  align-items: center;
+  border: none;
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  gap: 12px;
+  min-height: 60px;
+}
+.auth [role="alert"] svg {
+  flex-shrink: 0;
+}
+.auth [role="alert"] div {
+  font-size: 12px;
+}
+.auth .expired [role="alert"] {
+  background: #fff8e2;
+  color: #8c5300;
+}
+.auth form small {
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 24px;
+  color: #65766b;
+}
+.auth :is(.done, .sent, .denied, .session) .primary {
+  margin-top: 0;
+}
+@media (max-width: 1050px) {
+  .auth aside h1 {
+    margin-bottom: 30px;
+  }
+  .auth aside {
+    padding-inline: 8%;
+  }
+  .auth .auth-card {
+    padding-inline: 32px;
+  }
+}
+@media (max-width: 800px) {
+  .auth aside {
+    padding: 22px 6%;
+  }
+  .auth aside > small {
+    display: none;
+  }
+  .auth article {
+    padding: 26px 4% 70px;
+  }
+  .auth article > small {
+    bottom: 24px;
+  }
+  .auth .auth-card {
+    min-height: 0;
+    padding: 30px 22px;
+  }
+  .auth h2 {
+    font-size: 24px;
+    line-height: 29px;
+  }
+  .auth [data-slot="input"] {
+    font-size: 16px;
+  }
+  .auth .brand {
+    gap: 12px;
+  }
+  .auth .primary,
+  .auth .back {
+    white-space: normal;
+  }
+}

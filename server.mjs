@@ -189,11 +189,13 @@ const types = {
   css: "text/css",
   js: "text/javascript",
   woff2: "font/woff2",
+  svg: "image/svg+xml",
 };
 createServer(async (req, res) => {
+  const nonce = randomBytes(18).toString("base64");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+    `default-src 'self'; style-src 'self' 'nonce-${nonce}'; img-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'`,
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -203,13 +205,24 @@ createServer(async (req, res) => {
     const file = url.pathname === "/" ? "/index.html" : url.pathname;
     if (
       file !== "/index.html" &&
-      !/^\/assets\/[\w.-]+\.(css|js|woff2)$/.test(file)
+      !/^\/assets\/[\w.-]+\.(css|js|woff2|svg)$/.test(file)
     ) {
       res.writeHead(404);
       return res.end();
     }
     const bytes = await readFile(new URL("./dist" + file, import.meta.url));
     res.setHeader("Content-Type", types[file.split(".").pop()]);
+    if (file === "/index.html") {
+      res.setHeader("Cache-Control", "no-store");
+      return res.end(
+        bytes
+          .toString()
+          .replace(
+            "<head>",
+            `<head><meta name="style-nonce" content="${nonce}">`,
+          ),
+      );
+    }
     res.end(bytes);
   } catch {
     res.writeHead(502);

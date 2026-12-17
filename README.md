@@ -1,6 +1,6 @@
 # Kitunga Market · Administration
 
-Version 0.1.0-alpha.2. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. Le pictogramme végétal Lucide est provisoire.
+Version 0.1.0-alpha.3. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. 
 
 ## Démarrage local
 
@@ -37,3 +37,9 @@ Avant mise en production, valider les parcours sur le backend réel, le relais d
 Utiliser le backend 0.3.0-alpha.51 ou ultérieur. Dans Médiathèque, choisir un usage avant l’import, puis une vignette et sa destination. Les catégories et bannières nécessitent catalog.manage et les logos payment.operators.manage. Sans catalog.read, seules les catégories visibles publiquement sont proposées. Une nouvelle bannière reste inactive. Les photos de profil sont personnelles. La bibliothèque est limitée au compte connecté.
 
 Le serveur réutilise automatiquement les images identiques du même usage après conversion WebP. L’association d’une vignette existante transmet seulement sa référence et les paramètres de la destination. Les aperçus utilisent des liens HTTPS signés valables 60 secondes. Actualiser la galerie pour les renouveler. Prévoir une limite d’envoi supérieure à 5 Mio sur le proxy pour inclure l’enveloppe multipart.
+
+## Identité visuelle et lot A14
+
+EverydaySans Bold pour les titres, Inter pour les textes courants. Le sous-ensemble WOFF2 latin est réservé à l’usage web autorisé de Kitunga Market. Les composants du dossier src/components/ui proviennent du registre shadcn/ui (new-york-v4), adaptés au projet. Voir LICENSE.shadcn.
+
+Après npm ci, lancer npm run dev et ouvrir /?a14=1 jusqu’à /?a14=11 pour comparer les onze états aux exports Figma. Ces aperçus sont isolés des API et disponibles uniquement en développement. Utiliser des valeurs fictives. La réauthentification sensible et la page de refus restent des aperçus. Le parcours connecté utilise le code TOTP de l’application, la récupération par code e-mail et un lien d’activation supplémentaire.

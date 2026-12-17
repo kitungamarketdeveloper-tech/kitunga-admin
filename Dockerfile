@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY src src
-COPY index.html tsconfig.json ./
+COPY index.html vite.config.ts tsconfig.json ./
 RUN npm run build
 FROM node:22-alpine
 WORKDIR /app

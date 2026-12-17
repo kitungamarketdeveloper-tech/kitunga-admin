@@ -4,11 +4,11 @@
 body {
   margin: 0;
   font:
-    15px/1.5 "DM Sans Variable",
+    15px/1.5 "Inter Variable",
     sans-serif;
-  background: #f6f9f6;
-  color: #17291f;
-  --green: #1b7547;
+  background: #f7faf7;
+  color: #19271f;
+  --green: #1e7845;
   --border: #dce6df;
 }
 button,
@@ -107,9 +107,9 @@ td svg {
   width: 46px;
   height: 46px;
 }
-.brand svg {
-  width: 27px;
-  height: 27px;
+.brand img {
+  width: 72%;
+  height: 72%;
 }
 .benefits div + div {
   margin-top: 18px;
