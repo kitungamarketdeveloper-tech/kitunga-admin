@@ -12,7 +12,7 @@ export function useMissionHistory(id: string | undefined, enabled: boolean, now:
   const [error, setError] = useState(false);
   const pending = useRef<ReturnType<typeof request> | null>(null);
   const reset = result.reset;
-  const current = enabled && state?.missionId === id && now - state.readAt < MAX_VIEW_AGE ? state : undefined;
+  const current = enabled && state && state.missionId === id && now - state.readAt < MAX_VIEW_AGE ? state : undefined;
 
   useEffect(() => {
     setState(undefined);

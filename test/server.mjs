@@ -177,6 +177,14 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   assert.equal(routeCalls,0);
   assert.deepEqual(await(await request("admin/missions/"+uid+"/route","POST")).json(),{});
   assert.equal(routeCalls,1);
+  const historyPath = "admin/missions/" + uid + "/tracking/history";
+  const before = "2026-12-17T10:00:00.000Z";
+  assert.deepEqual(await (await request(historyPath + "?limit=500&before=" + before)).json(), { path: "/" + historyPath + "?limit=500&before=" + before });
+  for (const suffix of ["?limit=501","?limit=0","?limit=20&limit=30","?before=invalid","?other=1"]) {
+    assert.equal((await request(historyPath + suffix)).status,400);
+  }
+  assert.equal((await request(historyPath,"POST")).status,404);
+  assert.equal((await request("admin/missions/invalid/tracking/history")).status,404);
   for(const path of ["auth/sessions?page=1","admin/security/login-events?page=1","admin/users/"+uid+"/sessions?page=1"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.equal((await request("auth/sessions/revoke-others","POST")).status,204);
   assert.equal((await request("admin/users/"+uid+"/sessions/revoke","POST",{reason:"x"})).status,400);

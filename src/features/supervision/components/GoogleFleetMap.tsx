@@ -186,9 +186,17 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
     <section className="grid gap-2" aria-label="Carte Google Maps des livraisons">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <p className="text-sm text-muted-foreground">{points.length} positions GPS récentes</p>
-        <Button size="sm" variant="outline" disabled={!instance || !points.length} onClick={() => { if (instance) fit(instance); }}>Recentrer</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!instance || !points.length} onClick={() => { if (instance) fit(instance); }}>Recentrer</Button>
+          {historyPaths.length > 0 && <Button size="sm" variant="outline" disabled={!instance} onClick={() => {
+            if (!instance) return;
+            const bounds = new google.maps.LatLngBounds();
+            for (const path of historyPaths) for (const point of path) bounds.extend(point);
+            instance.map.fitBounds(bounds, 48);
+          }}>Cadrer le parcours GPS</Button>}
+        </div>
       </div>
-      {(routePath?.length || historyPaths.length > 0) && <div className="flex flex-wrap gap-4 text-xs">
+      {(!!routePath?.length || historyPaths.length > 0) && <div className="flex flex-wrap gap-4 text-xs">
         {!!routePath?.length && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-blue-600" />Itinéraire prévu (Google)</span>}
         {historyPaths.length > 0 && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-green-700" />Parcours GPS enregistré</span>}
       </div>}
