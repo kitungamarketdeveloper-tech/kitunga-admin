@@ -7,12 +7,17 @@ test("Alertes réelles : périmètre, compteurs et prise en charge",async t=>{
  const can=p=>["alerts.read","alerts.acknowledge","missions.read"].includes(p);
  assert.deepEqual(allowedSources(can),["INCIDENT"]);
  const gpsCan=p=>can(p)||p==="riders.location.read";
- assert.deepEqual(allowedSources(gpsCan),["INCIDENT","GPS_SIGNAL"]);
+ assert.deepEqual(allowedSources(gpsCan),["INCIDENT","GPS_SIGNAL","GPS_STATIONARY"]);
  const missionId="01234567-abcd-4000-8000-123456789abc";
  const gps={source:"GPS_SIGNAL",status:"OPEN",sourceId:"episode",missionId};
  assert.equal(canAcknowledge(gps,can),false);
  assert.equal(canAcknowledge(gps,gpsCan),true);
  assert.equal(sourceLink(gps),"#/missions/"+missionId);
+ const stationary={...gps,source:"GPS_STATIONARY"};
+ assert.equal(canAcknowledge(stationary,can),false);
+ assert.equal(canAcknowledge(stationary,gpsCan),true);
+ assert.equal(sourceLink(stationary),"#/missions/"+missionId);
+ assert.equal(canAcknowledge({...stationary,status:"CLOSED"},gpsCan),false);
  assert.equal(sourceLink({...gps,missionId:"invalid"}),"#/supervision");
  const row={source:"INCIDENT",status:"OPEN",sourceId:"id"};
  assert.equal(canAcknowledge(row,can),true);

@@ -1,0 +1,2 @@
+# Alertes d'immobilité
+La source GPS_STATIONARY rejoint le registre Alertes. Elle utilise les mêmes permissions que GPS_SIGNAL : alerts.read, missions.read et riders.location.read. La prise en charge nécessite alerts.acknowledge. Les alertes restent indicatives et la clôture automatique signifie seulement que les critères ne sont plus démontrés. Déployer cette version avant la migration backend GPS_STATIONARY. Aucun calcul Google supplémentaire. Les délais contractuels et écarts globaux de trajet ne sont pas évalués par cette source.
