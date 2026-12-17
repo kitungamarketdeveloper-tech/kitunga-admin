@@ -34,8 +34,10 @@ test("Alertes et surveillance", async (t) => {
     );
     assert.equal(
       allowed("alertes", (p) => p === "alerts.read"),
-      true,
+      false,
     );
+    assert.equal(allowed("alertes", p => ["alerts.read","missions.read"].includes(p)), true);
+    assert.equal(allowed("alertes", p => ["alerts.read","reconciliation.read"].includes(p)), true);
     for (const v of [
       "AL-001",
       "AL-001/cloture",
