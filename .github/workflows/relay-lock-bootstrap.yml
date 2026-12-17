@@ -1,0 +1,27 @@
+name: Relay dependency lock bootstrap
+on:
+  push:
+    branches: ['chore/supervision-relay-lock']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and verify isolated server lockfile
+        working-directory: server
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --input-type=module -e "import { io } from 'socket.io-client'; import { Server } from 'socket.io'; if (typeof io !== 'function' || typeof Server !== 'function') process.exit(1)"
+          sha256sum package-lock.json
+          sed 's/^/RELAY_LOCK|/' package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-package-lock
+          path: server/package-lock.json
+          retention-days: 3
