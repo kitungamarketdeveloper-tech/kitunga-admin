@@ -1,14 +1,16 @@
 import { StatusBadge, type StatusTone } from "../../../shared/ui/status-badge";
 
+import type { FleetConnectionStatus } from "../model/stream";
+
 const modes = {
   live: { label: "Flux direct", tone: "success" },
   fallback: { label: "Mode de secours · REST", tone: "warning" },
   register: { label: "Registre paginé · REST", tone: "info" },
   error: { label: "Connexion indisponible", tone: "danger" },
-} satisfies Record<string, { label: string; tone: StatusTone }>;
+} satisfies Record<FleetConnectionStatus, { label: string; tone: StatusTone }>;
 
 export function FleetConnection({ status, asOf }: {
-  status: keyof typeof modes;
+  status: FleetConnectionStatus;
   asOf?: string;
 }) {
   const { label, tone } = modes[status];

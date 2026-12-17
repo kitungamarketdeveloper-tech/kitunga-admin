@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fleetApi } from "../api/fleetApi";
-import { currentSnapshot, FRAME_TIMEOUT_MS } from "./stream";
+import { currentSnapshot, FRAME_TIMEOUT_MS, type FleetConnectionStatus } from "./stream";
 
 export function useFleetSupervision() {
   const [mode, setMode] = useState<"live" | "register">("live");
@@ -27,7 +27,7 @@ export function useFleetSupervision() {
   const restData = !rest.isError && rest.fulfilledTimeStamp !== undefined &&
     now - rest.fulfilledTimeStamp < FRAME_TIMEOUT_MS ? rest.currentData : undefined;
   const data = snapshot ?? restData;
-  const status = snapshot ? "live" : rest.isError ? "error" :
+  const status: FleetConnectionStatus = snapshot ? "live" : rest.isError ? "error" :
     mode === "register" ? "register" : "fallback";
 
   function changeMode(next: typeof mode) {

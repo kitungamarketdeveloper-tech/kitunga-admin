@@ -4,6 +4,8 @@ export type FleetStreamState =
   | { status: "connecting" | "unavailable"; snapshot: null }
   | { status: "live"; snapshot: FleetPage; receivedAt: number };
 
+export type FleetConnectionStatus = "live" | "fallback" | "register" | "error";
+
 export const FRAME_TIMEOUT_MS = 25_000;
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
