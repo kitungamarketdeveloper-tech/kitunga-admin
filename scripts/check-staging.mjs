@@ -26,7 +26,7 @@ const checks=[
  ["Comptabilité","admin/ledger/trial-balance",x=>obj(x)&&Array.isArray(x.currencies)&&x.currencies.length===2&&new Set(x.currencies.map(c=>c.currency)).size===2&&x.currencies.every(c=>moneyRows("debitTotal","creditTotal","difference")(c)&&typeof c.balanced==="boolean")],
  ["Rémunérations Rider","admin/rider-pay/earnings?page=1&limit=20",x=>page(x,r=>moneyRows("amount")(r)&&str(r.missionId)&&["PAID","UNPAID"].includes(r.status))],
  ["Alertes","admin/alerts?status=ACTIVE&page=1&limit=20",x=>page(x,r=>id(r)&&["OPEN","ACKNOWLEDGED"].includes(r.status)&&[1,2].includes(r.priority))],
- ["Audit","admin/audit?page=1&limit=20",x=>page(x,id)&&obj(x.summary)&&integer(x.summary.total)],
+ ["Audit","admin/audit?page=1&limit=20",x=>obj(x)&&obj(x.summary)&&page({...x,total:x.summary.total},id)],
  ["Sessions","admin/security/sessions?page=1&limit=20",x=>page(x,id)&&obj(x.summary)&&integer(x.summary.activeSessions)],
  ["Matrice des droits","admin/security/access-matrix",x=>obj(x)&&Array.isArray(x.roles)&&Array.isArray(x.rows)],
  ["Sessions personnelles","auth/sessions?page=1&limit=20",x=>page(x,id)]
