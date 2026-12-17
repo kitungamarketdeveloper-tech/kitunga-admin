@@ -1,0 +1,259 @@
+.console {
+  --bar: 64px;
+  --rail: 248px;
+  background: #f7faf7;
+  min-height: 100dvh;
+  padding: var(--bar) 0 0 var(--rail);
+}
+.console a {
+  color: var(--green);
+}
+.admin-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding: 0 37px 0 16px;
+  gap: 0;
+  z-index: 5;
+}
+.admin-bar a,
+#admin-nav a {
+  text-decoration: none;
+  color: inherit;
+}
+.admin-bar .brand {
+  width: 256px;
+  gap: 21px;
+  font-size: 16px;
+}
+.admin-bar .brand small {
+  font-size: 13px;
+}
+.admin-search {
+  position: relative;
+  width: min(520px, 40vw);
+  margin-right: auto;
+}
+.admin-search > svg {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  pointer-events: none;
+}
+.admin-search input {
+  margin: 0;
+  height: 44px;
+  background: #17663b;
+  color: white;
+  border: 1px solid #ffffff52;
+  padding: 0 12px 0 48px;
+  font-size: 13px;
+}
+.admin-search input::placeholder {
+  color: #ffffffdf;
+}
+.admin-bar .bell,
+#nav-toggle {
+  background: #ffffff0a;
+  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.admin-bar .account {
+  background: none;
+  font-size: 12px;
+  padding: 0 0 0 13px;
+  gap: 24px;
+  height: 44px;
+}
+.admin-bar .account b {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  background: #e9f5ec;
+  color: #175835;
+  display: grid;
+  place-items: center;
+}
+.admin-bar .bell:hover,
+.admin-bar .account:hover {
+  background: #ffffff18;
+}
+.admin-bar .bar-popup {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: white;
+  padding: 10px;
+  color: #19271f;
+  box-shadow: 0 10px 25px #12382317;
+  max-height: 60dvh;
+  overflow: auto;
+  font-size: 14px;
+  left: 0;
+  z-index: 1;
+}
+.bar-popup a,
+.bar-popup button,
+.bar-popup strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.bar-popup a:hover,
+.bar-popup button:hover {
+  background: #e9f5ec;
+  color: var(--green);
+}
+.bar-popup button {
+  color: var(--green);
+}
+.admin-bar .account-panel {
+  left: auto;
+  right: 12px;
+  width: min(276px, 95vw);
+}
+#nav-toggle {
+  display: none;
+}
+#admin-nav {
+  position: fixed;
+  inset: var(--bar) auto 0 0;
+  width: var(--rail);
+  overflow: auto;
+  background: white;
+  border-right: 1px solid var(--border);
+  padding: 28px 13px 42px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
+  flex-wrap: nowrap;
+  z-index: 4;
+}
+#admin-nav strong {
+  font-size: 11px;
+  color: #617267;
+  text-transform: uppercase;
+  display: block;
+  margin: 0 13px 14px;
+}
+#admin-nav a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  padding: 0 15px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+#admin-nav a svg {
+  color: #52665b;
+  width: 20px;
+  height: 20px;
+}
+#admin-nav a:hover {
+  background: #f3f8f5;
+}
+#admin-nav a[aria-current] {
+  color: var(--green);
+  background: #e9f5ec;
+  font-weight: 650;
+}
+#admin-nav a[aria-current] svg {
+  color: inherit;
+}
+#admin-nav a[aria-current]:before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  height: 24px;
+  width: 3px;
+  background: currentColor;
+}
+.nav-foot {
+  margin: auto 7px 0;
+  padding: 16px 5px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 650;
+}
+.nav-foot small {
+  font-size: 10px;
+  color: #63736a;
+  margin-top: 5px;
+}
+@media (max-width: 1000px) {
+  .console {
+    --rail: 0px;
+  }
+  #nav-toggle {
+    display: grid;
+    margin-right: 10px;
+  }
+  #admin-nav {
+    display: none;
+    width: min(300px, 90vw);
+    box-shadow: 8px 12px 20px #14352020;
+  }
+  #admin-nav[data-open="true"] {
+    display: flex;
+  }
+  .admin-bar {
+    padding: 0 12px;
+  }
+  .admin-bar .brand {
+    width: 218px;
+    gap: 10px;
+  }
+  .admin-bar .account span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .console {
+    --bar: 116px;
+  }
+  .admin-bar {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 6px;
+    padding-bottom: 7px;
+  }
+  .admin-bar .brand {
+    width: auto;
+    font-size: 14px;
+  }
+  .admin-bar .brand small {
+    font-size: 11px;
+  }
+  .admin-bar .bell {
+    margin-left: auto;
+  }
+  .admin-bar .account {
+    padding-left: 5px;
+  }
+  .admin-search {
+    order: 5;
+    width: 100%;
+  }
+  .admin-search input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .admin-bar .brand span {
+    display: none;
+  }
+}

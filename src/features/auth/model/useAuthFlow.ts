@@ -6,15 +6,28 @@ export type AuthProps = {
   load: () => Promise<void>;
   notice: string;
   preview?: number;
+  denied?: { back: () => void; logout: () => Promise<void> };
   expired?: boolean;
 };
 export type AuthFlow = ReturnType<typeof useAuthFlow>;
-export function useAuthFlow({ load, notice, preview, expired }: AuthProps) {
+export function useAuthFlow({
+  load,
+  notice,
+  preview,
+  expired,
+  denied,
+}: AuthProps) {
   const authenticate = useAuthentication();
   const demo = import.meta.env.DEV && !!preview;
   const [attempt, retry] = useState(0);
   const [step, set] = useState<Step>(
-    demo ? previewSteps[preview! - 1] : expired ? "session" : "login",
+    denied
+      ? "denied"
+      : demo
+        ? previewSteps[preview! - 1]
+        : expired
+          ? "session"
+          : "login",
   );
   const [email, mail] = useState(""),
     [ticket, save] = useState(""),
@@ -39,6 +52,7 @@ export function useAuthFlow({ load, notice, preview, expired }: AuthProps) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    if (denied) return denied.back();
     const data = new FormData(e.currentTarget),
       password = data.get("password"),
       code = data.get("code");
@@ -124,6 +138,15 @@ export function useAuthFlow({ load, notice, preview, expired }: AuthProps) {
     }
   }
   async function secondary() {
+    if (denied) {
+      wait(true);
+      try {
+        await denied.logout();
+      } finally {
+        wait(false);
+      }
+      return;
+    }
     if (step !== "sent") return go("login");
     if (demo) return go("sent", "Instructions renvoyées.");
     wait(true);

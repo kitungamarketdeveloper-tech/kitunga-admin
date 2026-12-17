@@ -1,0 +1,68 @@
+import {
+  LayoutGrid,
+  ShoppingBag,
+  Truck,
+  Users,
+  Files,
+  Archive,
+  ShieldCheck,
+  BadgeDollarSign,
+  CreditCard,
+  Bell,
+  BookOpen,
+  Images,
+  KeyRound,
+  Monitor,
+} from "lucide-react";
+export const groups = [
+  {
+    label: "Principal",
+    items: [
+      ["accueil", "Tableau de bord", LayoutGrid],
+      ["commandes", "Commandes", ShoppingBag],
+      ["missions", "Missions & livraisons", Truck],
+    ],
+  },
+  {
+    label: "Gestion",
+    items: [
+      ["utilisateurs", "Utilisateurs", Users],
+      ["inscriptions", "Inscriptions & KYC", Files],
+      ["catalogue", "Catalogue", Archive],
+    ],
+  },
+  {
+    label: "Finances & contrôle",
+    items: [
+      ["litiges", "Litiges & séquestre", ShieldCheck],
+      ["transactions", "Transactions", BadgeDollarSign],
+      ["remunerations", "Rémunérations Rider", CreditCard],
+      ["alertes", "Alertes & surveillance", Bell],
+      ["audit", "Audit & sécurité", BookOpen],
+    ],
+  },
+] as const;
+export const tools = [
+  ["mediatheque", "Médiathèque", Images],
+  ["roles", "Rôles et accès", KeyRound],
+  ["sessions", "Sécurité des sessions", Monitor],
+] as const;
+export const routes = [
+  ...groups.flatMap((group) => [...group.items]),
+  ...tools,
+];
+export type Route = (typeof routes)[number];
+export function allowed(id: string, can: (key: string) => boolean) {
+  if (id === "roles") return can("users.read");
+  if (id === "sessions") return can("security.read") && can("sessions.read");
+  return true;
+}
+export function resolveRoute(hash: string) {
+  const key = hash.replace(/^#\/?/, "") || "accueil";
+  return routes.find(([id]) => id === key);
+}
+export function section(id: string) {
+  if (id === "mediatheque") return "catalogue";
+  if (id === "roles" || id === "sessions") return "audit";
+  return id;
+}
