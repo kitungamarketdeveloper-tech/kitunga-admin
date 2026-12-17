@@ -49,6 +49,17 @@ export function createFleetRelay({ base, sessions, cookieName, authenticate }) {
     let lastFrame = Date.now();
     let lastHeartbeat = Date.now();
     let subscribed = false;
+    let blockedSince = 0;
+
+    function write(chunk) {
+      if (response.destroyed || response.writableEnded) return false;
+      if (response.writableNeedDrain) {
+        if (!blockedSince) blockedSince = Date.now();
+        return false;
+      }
+      blockedSince = response.write(chunk) ? 0 : Date.now();
+      return true;
+    }
 
     function close(notify = false) {
       if (closed) return;
@@ -63,7 +74,7 @@ export function createFleetRelay({ base, sessions, cookieName, authenticate }) {
       if (remaining) active.set(id, remaining);
       else active.delete(id);
       if (!response.destroyed && !response.writableEnded) {
-        if (notify && response.headersSent) response.write("event: unavailable\ndata: {}\n\n");
+        if (notify && response.headersSent && !response.writableNeedDrain) response.write("event: unavailable\ndata: {}\n\n");
         response.end();
       }
     }
@@ -93,7 +104,7 @@ export function createFleetRelay({ base, sessions, cookieName, authenticate }) {
         "X-Accel-Buffering": "no",
       });
       response.flushHeaders();
-      if (!response.write("retry: " + RETRY_MS + "\n\n")) return close();
+      if (!write("retry: " + RETRY_MS + "\n\n")) return close();
 
       socket = io(namespace, {
         transports: ["websocket"],
@@ -116,7 +127,10 @@ export function createFleetRelay({ base, sessions, cookieName, authenticate }) {
         try {
           const json = fleetFrame(payload);
           lastFrame = Date.now();
-          if (!response.write("event: snapshot\ndata: " + json + "\n\n")) close();
+          if (!write("event: snapshot\ndata: " + json + "\n\n")) {
+            close();
+            response.destroy();
+          }
         } catch { close(true); }
       });
       socket.on("tracking:error", () => close(true));
@@ -124,10 +138,16 @@ export function createFleetRelay({ base, sessions, cookieName, authenticate }) {
       socket.on("disconnect", () => close(true));
       timer = setInterval(() => {
         const now = Date.now();
+        if (response.writableNeedDrain && blockedSince && now - blockedSince >= 5_000) {
+          close();
+          response.destroy();
+          return;
+        }
+        if (!response.writableNeedDrain) blockedSince = 0;
         if (!current() || now - lastFrame >= FRAME_TIMEOUT) return close(true);
         if (now - lastHeartbeat >= 15_000) {
           lastHeartbeat = now;
-          if (!response.write(": heartbeat\n\n")) close();
+          if (!write(": heartbeat\n\n")) { close(); response.destroy(); }
         }
       }, 1000);
       timer.unref();
