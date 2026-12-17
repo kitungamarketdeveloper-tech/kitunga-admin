@@ -56,7 +56,7 @@ export const routes = [
 export type Route = (typeof routes)[number];
 export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "audit") return can("audit.read");
-  if (id === "alertes") return can("alerts.read");
+  if (id === "alertes") return can("alerts.read") && ["missions.read","disputes.read","reconciliation.read"].some(can);
   if (id === "remunerations") return can("rider.pay.read");
   if (id === "transactions") return ["payments.read","disbursements.read","reconciliation.read","ledger.read"].some(can);
   if (id === "litiges") return can("disputes.read") || can("escrow.read");

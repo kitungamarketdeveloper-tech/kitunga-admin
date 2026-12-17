@@ -12,3 +12,15 @@ La CI exécute les contrôles à chaque push main et pull request. Aucun secret 
 - Validation du déploiement Docker/Dokploy, HTTPS, variables et sauvegardes.
 ## Limites
 Le raccordement des modules ne constitue pas une homologation de production. Les fonctionnalités non couvertes par le backend (notamment remboursements alloués, paiement Rider automatique, sondes PSP, preuves jointes aux litiges) restent distinctes.
+
+## Contrôle HTTP du backoffice raccordé
+Sur une instance de **recette isolée**, se connecter avec un super-administrateur de test, puis utiliser depuis un terminal local le cookie de session temporaire (ne jamais l'enregistrer dans Git ou le transmettre dans un message). Le contrôle est strictement en lecture ; il ne provoque ni versement, ni SMS, ni modification de dossier.
+
+```sh
+export KITUNGA_STAGING_URL=https://admin-recette.example.org
+export KITUNGA_STAGING_CONFIRM="$KITUNGA_STAGING_URL"
+read -rs KITUNGA_STAGING_COOKIE; export KITUNGA_STAGING_COOKIE
+npm run check:staging
+unset KITUNGA_STAGING_COOKIE
+```
+Le cookie doit être au format `__Host-kitunga=<valeur>` (HTTPS) ou `kitunga=<valeur>` (local). Le script ne journalise ni cookie ni contenu des réponses. La validation sur un registre vide contrôle seulement l'enveloppe, pas les champs des lignes : prévoir des données fictives représentatives. L'origine doit être celle du backoffice, non celle de l'API NestJS. Ne pas utiliser en production.
