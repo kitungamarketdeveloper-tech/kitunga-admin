@@ -27,6 +27,8 @@ const allowed = new Set([
   "/dashboard",
   "/admin/orders",
   "/admin/users",
+  "/admin/kyc",
+  "/admin/business-accounts",
   "/admin/users/access-catalog",
   "/admin/missions",
   "/admin/missions/ready-orders",
@@ -85,6 +87,12 @@ async function api(req, res, url) {
     userRead = new RegExp("^/admin/users/" + uuid + "(/audit)?$", "i").test(path) ||
       new RegExp("^/admin/(customers|farmers|riders)/" + uuid + "$", "i").test(path),
     userPatch = new RegExp("^/admin/users/" + uuid + "/(status|role|permissions)$", "i").test(path),
+    kycRead = new RegExp("^/admin/(kyc|business-accounts)/" + uuid + "(/documents/" + uuid + "/download)?$", "i").test(path) ||
+      new RegExp("^/admin/kyc/" + uuid + "/evidence/download$", "i").test(path),
+    kycDocumentPatch = new RegExp("^/admin/(kyc|business-accounts)/" + uuid + "/documents/" + uuid + "/review$", "i").test(path),
+    kycFinalPatch = new RegExp("^/admin/kyc/" + uuid + "/review$", "i").test(path),
+    businessApproval = new RegExp("^/admin/pricing/customers/" + uuid + "/approval$", "i").test(path),
+    kycPatch = kycDocumentPatch || kycFinalPatch || businessApproval,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -105,11 +113,11 @@ async function api(req, res, url) {
     );
   const method = post
     ? "POST"
-    : operator || userPatch
+    : operator || userPatch || kycPatch
       ? "PATCH"
       : binding
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -159,7 +167,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || binding || operator || administrative || missionWrite || userPatch) {
+  if (upload || binding || operator || administrative || missionWrite || userPatch || kycPatch) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -173,6 +181,21 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (kycPatch) {
+      try {
+        const data = JSON.parse(payload.toString());
+        if (typeof data.reason !== "string" || data.reason.trim().length < 5 || data.reason.trim().length > 500) return send(400);
+        const reason = data.reason.trim();
+        if (businessApproval) {
+          if (typeof data.approved !== "boolean" || typeof data.requestId !== "string" || !new RegExp("^" + uuid + "$","i").test(data.requestId)) return send(400);
+          payload = JSON.stringify({requestId:data.requestId,approved:data.approved,reason});
+        } else {
+          const decisions = kycFinalPatch ? ["APPROVED","REJECTED","CHANGES_REQUESTED"] : ["APPROVED","REJECTED"];
+          if (!decisions.includes(data.decision)) return send(400);
+          payload = JSON.stringify({decision:data.decision,reason});
+        }
+      } catch { return send(400); }
+    }
     if (userPatch) {
       try {
         const data = JSON.parse(payload.toString());
@@ -235,7 +258,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch ? "" : url.search),
       payload,
       s.accessToken,
       agent,

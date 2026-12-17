@@ -566,3 +566,9 @@
     margin-left: 0;
   }
 }
+
+.live-proof {border-top:1px solid var(--border);padding:14px 0;margin-top:12px;overflow-wrap:anywhere;}
+.live-review-actions,.private-document {display:flex;flex-wrap:wrap;gap:10px;align-items:start;margin-top:10px;}
+.live-review {margin-top:8px;min-width:0;}
+.live-review textarea {margin:8px 0;min-width:180px;}
+.private-document small {width:100%;}

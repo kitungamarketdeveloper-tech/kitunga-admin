@@ -59,7 +59,7 @@ export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "transactions") return can("disbursements.read");
   if (id === "litiges") return can("disputes.read");
   if (id === "catalogue") return can("catalog.read");
-  if (id === "inscriptions") return can("kyc.read");
+  if (id === "inscriptions") return can("kyc.read") || can("pricing.approve");
   if (id === "utilisateurs") return can("users.read");
   if (id === "missions") return can("missions.read");
   if (id === "commandes") return can("orders.read");

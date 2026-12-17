@@ -59,6 +59,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({ path }));
       return;
     }
+    if (/^\/admin\/(kyc|business-accounts|pricing\/customers)(\/|\?|$)/.test(path)) {
+      if(req.method==="PATCH"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      else res.end(JSON.stringify({path}));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -120,6 +125,17 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["admin/kyc?page=1","admin/kyc/"+uid,"admin/kyc/"+uid+"/documents/"+uid+"/download","admin/business-accounts?status=PENDING","admin/business-accounts/"+uid,"admin/business-accounts/"+uid+"/documents/"+uid+"/download"]){
+    assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+    assert.equal((await request(path,"POST")).status,404);
+  }
+  const patchKyc=(path,body)=>fetch("http://127.0.0.1:18139/api/"+path,{method:"PATCH",headers:{cookie,"X-Kitunga":"admin"},body:JSON.stringify(body)});
+  const docReview="admin/kyc/"+uid+"/documents/"+uid+"/review";
+  assert.equal((await patchKyc(docReview,{decision:"CHANGES_REQUESTED",reason:"motif valide"})).status,400);
+  assert.deepEqual(await(await patchKyc(docReview,{decision:"APPROVED",reason:" motif valide ",extra:true})).json(),{decision:"APPROVED",reason:"motif valide"});
+  assert.deepEqual(await(await patchKyc("admin/kyc/"+uid+"/review",{decision:"CHANGES_REQUESTED",reason:"motif valide"})).json(),{decision:"CHANGES_REQUESTED",reason:"motif valide"});
+  assert.equal((await patchKyc("admin/pricing/customers/"+uid+"/approval",{approved:true,requestId:"invalid",reason:"motif valide"})).status,400);
+  assert.deepEqual(await(await patchKyc("admin/pricing/customers/"+uid+"/approval",{approved:true,requestId:uid,reason:"motif valide"})).json(),{approved:true,requestId:uid,reason:"motif valide"});
   for (const path of ["admin/users?page=1", "admin/users/access-catalog", "admin/users/" + uid, "admin/users/" + uid + "/audit", "admin/customers/" + uid, "admin/farmers/" + uid, "admin/riders/" + uid]) {
     assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
     assert.equal((await request(path, "POST")).status, 404);
