@@ -26,6 +26,15 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/payments",
+  "/admin/disbursements",
+  "/admin/disbursements/rules",
+  "/admin/reconciliation/runs",
+  "/admin/reconciliation/findings",
+  "/admin/reconciliation/controls",
+  "/admin/ledger/accounts",
+  "/admin/ledger/journals",
+  "/admin/ledger/trial-balance",
   "/disputes",
   "/admin/escrow",
   "/admin/catalog/products",
@@ -115,6 +124,15 @@ async function api(req, res, url) {
     disputeApprove = new RegExp("^/disputes/" + uuid + "/approve$","i").test(path),
     escrowRecover = new RegExp("^/admin/escrow/checkouts/" + uuid + "/recover$","i").test(path),
     disputeWrite = disputeOpen || disputeMessage || disputeDecision || disputeApprove || escrowRecover,
+    financeRead = new RegExp("^/admin/(payments|disbursements)/"+uuid+"(/observations)?$","i").test(path) ||
+      new RegExp("^/admin/reconciliation/runs/"+uuid+"/(lines|findings)$","i").test(path) ||
+      new RegExp("^/admin/ledger/journals/"+uuid+"$","i").test(path),
+    financeRefresh = new RegExp("^/admin/payments/"+uuid+"/refresh$","i").test(path) ||
+      new RegExp("^/admin/disbursements/"+uuid+"/(dispatch|refresh|cancel)$","i").test(path),
+    financeRefund = new RegExp("^/admin/disbursements/payments/"+uuid+"/refund$","i").test(path),
+    financeReview = new RegExp("^/admin/reconciliation/findings/"+uuid+"/review$","i").test(path),
+    financeImport = path === "/admin/reconciliation/statements",
+    financeWrite = financeRefresh || financeRefund || financeReview || financeImport,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -124,7 +142,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -139,7 +157,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding || categoryUpdate
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead || disputeRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead || disputeRead || financeRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -189,7 +207,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -199,10 +217,36 @@ async function api(req, res, url) {
     let length = 0;
     for await (const chunk of req) {
       length += chunk.length;
-      if (length > (upload ? 5 * 1024 * 1024 + 8192 : (disputeWrite ? 24576 : 4096))) return send(413);
+      if (length > (upload ? 5 * 1024 * 1024 + 8192 : (financeImport ? 1048576 : disputeWrite ? 24576 : 4096))) return send(413);
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (financeWrite) {
+      try {
+        const d=payload.length?JSON.parse(payload.toString()):{};
+        if(financeRefund||financeReview){
+          const note=financeRefund?d.reason:d.note;
+          if(typeof note!=="string"||note.trim().length<5||note.trim().length>500)return send(400);
+          if(financeRefund){
+            if(typeof d.requestId!=="string"||!new RegExp("^"+uuid+"$","i").test(d.requestId))return send(400);
+            payload=JSON.stringify({requestId:d.requestId,reason:note.trim()});
+          }else payload=JSON.stringify({note:note.trim()});
+        }else if(financeImport){
+          const iso=x=>typeof x==="string"&&/(Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
+          const ref=x=>typeof x==="string"&&x.trim()===x&&x.length>0&&x.length<=128;
+          if(!["mock","cinetpay","flexpaie"].includes(d.provider)||!["USD","CDF"].includes(d.currency)||typeof d.complete!=="boolean"||!ref(d.sourceReference)||!iso(d.periodStart)||!iso(d.periodEnd)||!Array.isArray(d.lines)||d.lines.length>500)return send(400);
+          const start=Date.parse(d.periodStart),end=Date.parse(d.periodEnd),seen=new Set();
+          if(start>=end||end>Date.now()||end-start>31*86400000)return send(400);
+          const lines=[];
+          for(const l of d.lines){
+            if(!l||!["IN","OUT"].includes(l.direction)||!ref(l.providerReference)||(l.merchantId!==undefined&&!ref(l.merchantId))||typeof l.amount!=="string"||!/^[1-9][0-9]{0,15}$/.test(l.amount)||!iso(l.occurredAt)||Date.parse(l.occurredAt)<start||Date.parse(l.occurredAt)>=end)return send(400);
+            const key=l.direction+":"+l.providerReference;if(seen.has(key))return send(400);seen.add(key);
+            lines.push({direction:l.direction,providerReference:l.providerReference,...(l.merchantId?{merchantId:l.merchantId}:{}),amount:l.amount,occurredAt:l.occurredAt});
+          }
+          payload=JSON.stringify({provider:d.provider,currency:d.currency,periodStart:d.periodStart,periodEnd:d.periodEnd,complete:d.complete,sourceReference:d.sourceReference,lines});
+        }else payload="{}";
+      }catch{return send(400);}
+    }
     if (disputeWrite) {
       try {
         const d=payload.length?JSON.parse(payload.toString()):{};
@@ -323,7 +367,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite ? "" : url.search),
       payload,
       s.accessToken,
       agent,

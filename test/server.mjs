@@ -75,6 +75,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({path}));
       return;
     }
+    if (/^\/admin\/(payments|disbursements|reconciliation|ledger)(\/|\?|$)/.test(path)){
+      if(req.method==="POST"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      else res.end(JSON.stringify({path}));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -136,6 +141,13 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["admin/payments?page=1","admin/payments/"+uid+"/observations","admin/disbursements","admin/disbursements/rules","admin/reconciliation/runs","admin/reconciliation/runs/"+uid+"/lines","admin/reconciliation/findings","admin/reconciliation/controls","admin/ledger/trial-balance","admin/ledger/journals/"+uid])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+  assert.equal((await request("admin/payments/"+uid+"/force-success","POST")).status,404);
+  assert.deepEqual(await(await request("admin/payments/"+uid+"/refresh","POST",{extra:true})).json(),{});
+  assert.equal((await request("admin/disbursements/payments/"+uid+"/refund","POST",{requestId:"bad",reason:"motif valide"})).status,400);
+  assert.deepEqual(await(await request("admin/disbursements/payments/"+uid+"/refund","POST",{requestId:uid,reason:" motif valide "})).json(),{requestId:uid,reason:"motif valide"});
+  assert.deepEqual(await(await request("admin/reconciliation/findings/"+uid+"/review","POST",{note:"note valide"})).json(),{note:"note valide"});
+  assert.equal((await request("admin/reconciliation/statements","POST",{provider:"fake"})).status,400);
   for(const path of ["disputes?page=1","disputes/"+uid,"admin/escrow?currency=USD"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.equal((await request("disputes/"+uid,"POST")).status,404);
   assert.equal((await request("disputes","POST",{orderId:"invalid",reason:"motif suffisamment long"})).status,400);

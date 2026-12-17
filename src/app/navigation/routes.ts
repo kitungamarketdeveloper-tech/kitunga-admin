@@ -56,7 +56,7 @@ export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "audit") return can("audit.read");
   if (id === "alertes") return can("alerts.read");
   if (id === "remunerations") return can("rider.pay.read");
-  if (id === "transactions") return can("disbursements.read");
+  if (id === "transactions") return ["payments.read","disbursements.read","reconciliation.read","ledger.read"].some(can);
   if (id === "litiges") return can("disputes.read") || can("escrow.read");
   if (id === "catalogue") return can("catalog.read");
   if (id === "inscriptions") return can("kyc.read") || can("pricing.approve");
@@ -83,6 +83,7 @@ export function resolveRoute(hash: string) {
   )
     return routes.find(([id]) => id === "remunerations");
   if (
+    /^#\/transactions\/(paiements|decaissements|comptabilite)(\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i.test(hash) || /^#\/transactions\/regles$/.test(hash) ||
     /^#\/transactions\/(rapprochements(\/(RT-\d{4}-\d{3}|RF-\d{5}))?|RT-\d{4}-\d{3}|RF-\d{5})$/.test(
       hash,
     )

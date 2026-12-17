@@ -1,93 +1,19 @@
-import { ArrowRight } from "lucide-react";
-import { Button } from "../../../shared/ui/button";
-import { Card } from "../../../shared/ui/card";
-import { FinanceMetrics } from "../../../shared/ui/finance-metrics";
-import { money } from "../../../shared/orders/orders";
-import { date, kindLabel, statuses, type Movement } from "../model/movements";
-import { Result } from "../components/Result";
-export function MovementDetailsPage({
-  item: m,
-  canReconcile,
-}: {
-  item: Movement;
-  canReconcile: boolean;
-}) {
-  const amount = money(m.amount);
-  const description = {
-    paid:
-      amount +
-      " versés selon le registre" +
-      (m.balance !== undefined ? " · solde restant " + money(m.balance) : "") +
-      ".",
-    pending: amount + " réservés. La confirmation du réseau reste en attente.",
-    failed:
-      "Le versement a échoué. Le registre indique un recrédit de " +
-      amount +
-      ".",
-    refunded: "Le registre indique un remboursement de " + amount + ".",
-  };
-  return (
-    <div className="tx-detail">
-      <div className="ds-row">
-        <h2 className="ds-ref">{m.reference}</h2>
-        <Result status={m.status} />
-      </div>
-      <FinanceMetrics
-        items={[
-          ["Montant", amount],
-          ["Type", kindLabel(m)],
-          ["Date", date(m, true)],
-        ]}
-      />
-      <div className="ds-grid">
-        <Card>
-          <h3>Identification du mouvement</h3>
-          <dl>
-            <dt>Bénéficiaire</dt>
-            <dd>{m.beneficiary}</dd>
-            <dt>Réseau</dt>
-            <dd>{m.network}</dd>
-            {m.orderReference && (
-              <>
-                <dt>Commande</dt>
-                <dd>#{m.orderReference}</dd>
-              </>
-            )}
-            <dt>Référence interne</dt>
-            <dd>{m.reference}</dd>
-            <dt>Référence PSP</dt>
-            <dd>Non renseignée dans le registre</dd>
-          </dl>
-        </Card>
-        <Card>
-          <h3>Statut & fonds</h3>
-          <div className={"ds-note tx-state " + m.status}>
-            <small>Résultat interne</small>
-            <b>{statuses[m.status]}</b>
-          </div>
-          <p>{description[m.status]}</p>
-        </Card>
-      </div>
-      <Card className="tx-proof">
-        <h3>Preuve réseau et rapprochement</h3>
-        <p>Une confirmation du réseau est requise pour tout paiement réel.</p>
-        <div className="ds-note warning">
-          Le registre interne ne contient aucun accusé réseau.{" "}
-          {canReconcile
-            ? "Consultez le relevé simulé pour comparer les statuts."
-            : "Accès au rapprochement restreint."}
-        </div>
-      </Card>
-      {canReconcile && (
-        <Button asChild>
-          <a
-            className="tx-compare"
-            href={"#/transactions/rapprochements/" + m.reference}
-          >
-            Consulter les règles de rapprochement <ArrowRight />
-          </a>
-        </Button>
-      )}
-    </div>
-  );
+import {Card} from "../../../shared/ui/card";
+import {Button} from "../../../shared/ui/button";
+import {transactionsApi} from "../api/transactionsApi";
+import {money,date,labels} from "../model/live";
+import {Observations} from "../components/Observations";
+import {PaymentActions} from "../components/PaymentActions";
+import {DisbursementActions} from "../components/DisbursementActions";
+export function MovementDetailsPage({id,scope,actorId,can}:{id:string;scope:"payments"|"disbursements";actorId:string;can:(p:string)=>boolean}){
+ const pay=transactionsApi.usePaymentQuery(id,{skip:scope!=="payments",refetchOnMountOrArgChange:true}),out=transactionsApi.useDisbursementQuery(id,{skip:scope!=="disbursements",refetchOnMountOrArgChange:true});
+ const q=scope==="payments"?pay:out,p=pay.currentData,d=out.currentData;
+ if(q.isError)return <p role="alert">Mouvement indisponible. <Button onClick={()=>q.refetch()}>Réessayer</Button></p>;
+ if(!q.currentData)return <p>Chargement…</p>;
+ return <div className="live-finance">
+ {scope==="payments"&&p&&<><Card><h2>Encaissement · {labels[p.state]??p.state}</h2><dl><dt>Identifiant</dt><dd>{p.id}</dd><dt>Checkout</dt><dd>{p.checkoutId}</dd><dt>Opérateur</dt><dd>{p.operatorCode}</dd><dt>Montant</dt><dd>{money(p.amount,p.currency)}</dd><dt>PSP</dt><dd>{p.provider}</dd><dt>Référence PSP</dt><dd>{p.providerReference??"—"}</dd><dt>Créé le</dt><dd>{date(p.createdAt)}</dd><dt>Capture</dt><dd>{date(p.capturedAt)}</dd></dl>{can("ledger.read")&&p.journalId&&<a href={"#/transactions/comptabilite/"+p.journalId}>Écriture de capture</a>}</Card><PaymentActions payment={p} can={can}/></>}
+ {scope==="disbursements"&&d&&<><Card><h2>{labels[d.kind]} · {labels[d.state]??d.state}</h2><dl><dt>Identifiant</dt><dd>{d.id}</dd><dt>Titulaire</dt><dd>{d.ownerId}</dd><dt>Brut</dt><dd>{money(d.gross,d.currency)}</dd><dt>Frais</dt><dd>{money(d.fee,d.currency)}</dd><dt>Net</dt><dd>{money(d.net,d.currency)}</dd><dt>PSP</dt><dd>{d.provider}</dd><dt>Référence PSP</dt><dd>{d.providerReference??"—"}</dd><dt>Motif</dt><dd>{d.reason??"—"}</dd><dt>Demandé par</dt><dd>{d.requestedBy}</dd><dt>Transmis par</dt><dd>{d.dispatchedBy??"—"}</dd><dt>Création</dt><dd>{date(d.createdAt)}</dd><dt>Règlement</dt><dd>{date(d.settledAt)}</dd></dl>
+ {can("payments.read")&&d.paymentId&&<p><a href={"#/transactions/paiements/"+d.paymentId}>Paiement original</a></p>}
+ {can("ledger.read")&&d.reserveJournalId&&<p><a href={"#/transactions/comptabilite/"+d.reserveJournalId}>Écriture de réservation</a></p>}{can("ledger.read")&&d.finalJournalId&&<p><a href={"#/transactions/comptabilite/"+d.finalJournalId}>Écriture finale</a></p>}</Card><DisbursementActions item={d} actorId={actorId} can={can}/></>}
+ <Observations id={id} scope={scope}/></div>;
 }

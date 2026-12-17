@@ -223,7 +223,8 @@ export function AdminLayout({
           <Suspense fallback={<article>Chargement des mouvements…</article>}>
             <Transactions
               hash={hash}
-              canReconcile={can("reconciliation.read")}
+              can={can}
+              actorId={user.id}
             />
           </Suspense>
         ) : id === "litiges" || disputeOrigin ? (

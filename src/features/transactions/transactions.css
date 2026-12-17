@@ -260,3 +260,8 @@
     padding-right: 8px;
   }
 }
+
+.live-finance{display:grid;gap:16px;overflow-wrap:anywhere;}
+.live-finance dl{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:9px;}
+.live-finance textarea{margin:10px 0;}
+.live-finance pre{white-space:pre-wrap;overflow-wrap:anywhere;}
