@@ -20,6 +20,9 @@ export const missionsApi = baseApi.enhanceEndpoints({ addTagTypes: ["LiveMission
    query: reference => ({ url: "admin/orders", params: { reference, page: 1, limit: 20 } }), providesTags: ["LiveMission"],
   }),
   missionTracking: build.query<Tracking, string>({
+   query: id => ({ url: "admin/missions/" + encodeURIComponent(id) + "/tracking", params: { route: "false" } }),
+  }),
+  estimateMissionRoute: build.mutation<Tracking, string>({
    query: id => ({ url: "admin/missions/" + encodeURIComponent(id) + "/tracking", params: { route: "true" } }),
   }),
   missionIncidents: build.query<Page<Incident>, PageQuery>({
