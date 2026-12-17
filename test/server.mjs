@@ -64,6 +64,12 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({path}));
       return;
     }
+    if (/^\/(admin\/(catalog\/(categories|products)|inventory|pricing\/products)|catalog\/unit-definitions)(\/|\?|$)/.test(path)) {
+      if(req.method==="DELETE"){res.writeHead(204);res.end();}
+      else if(req.method==="GET")res.end(JSON.stringify({path}));
+      else{let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -125,6 +131,17 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["catalog/unit-definitions","admin/catalog/products?page=1","admin/catalog/products/"+uid,"admin/inventory/"+uid,"admin/inventory/"+uid+"/movements","admin/inventory/"+uid+"/reservations","admin/pricing/products/"+uid]){
+    assert.deepEqual(await(await request(path)).json(),{path:"/"+path});assert.equal((await request(path,"POST")).status,404);
+  }
+  const catWrite=(path,method,body)=>fetch("http://127.0.0.1:18139/api/"+path,{method,headers:{cookie,"X-Kitunga":"admin"},...(body?{body:JSON.stringify(body)}:{})});
+  const categoryInput={name:"Fruits",description:null,position:0,allowedUnits:["KG"]};
+  assert.equal((await catWrite("admin/catalog/categories","POST",{...categoryInput,code:"FRUITS",allowedUnits:["sachet"]})).status,400);
+  assert.deepEqual(await(await catWrite("admin/catalog/categories","POST",{...categoryInput,code:"FRUITS"})).json(),{...categoryInput,code:"FRUITS"});
+  assert.deepEqual(await(await catWrite("admin/catalog/categories/"+uid,"PUT",categoryInput)).json(),categoryInput);
+  assert.equal((await catWrite("admin/catalog/categories/"+uid+"/image","DELETE")).status,204);
+  assert.equal((await catWrite("admin/catalog/products/"+uid+"/moderation","PATCH",{blocked:true,reason:"x"})).status,400);
+  assert.deepEqual(await(await catWrite("admin/catalog/products/"+uid+"/featured","PATCH",{rank:null})).json(),{rank:null});
   for(const path of ["admin/kyc?page=1","admin/kyc/"+uid,"admin/kyc/"+uid+"/documents/"+uid+"/download","admin/business-accounts?status=PENDING","admin/business-accounts/"+uid,"admin/business-accounts/"+uid+"/documents/"+uid+"/download"]){
     assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
     assert.equal((await request(path,"POST")).status,404);

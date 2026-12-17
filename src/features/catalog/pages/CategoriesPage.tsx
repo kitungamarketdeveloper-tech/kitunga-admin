@@ -1,186 +1,31 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
-import { Card } from "../../../shared/ui/card";
-import { Button } from "../../../shared/ui/button";
-import { NativeSelect } from "../../../shared/ui/native-select";
-import { Switch } from "../../../shared/ui/switch";
-import { DataTable } from "../../../shared/ui/data-table";
-import { Chips, SearchBox } from "../components/Controls";
-import { CategoryDialog } from "../components/CategoryDialog";
-import {
-  key,
-  units,
-  type Category,
-  type CatalogData,
-  type Picker,
-} from "../model/catalog";
-export function CategoriesPage({
-  data,
-  update,
-  ImagePicker,
-}: {
-  data: CatalogData;
-  update?: (c: Category) => void;
-  ImagePicker: Picker;
-}) {
-  const [q, search] = useState(""),
-    [status, filter] = useState(""),
-    [unit, select] = useState(""),
-    [draft, edit] = useState<Category>();
-  const all = data.categories,
-    active = all.filter((c) => c.active).length,
-    hidden = all.filter((c) => !c.active);
-  const rows = all.filter(
-    (c) =>
-      key(c.name).includes(key(q)) &&
-      (!status || status === String(c.active)) &&
-      (!unit || c.units.some((u) => u === unit)),
-  );
-  const options = [
-    ["", "Toutes"],
-    ["true", "Actives"],
-    ["false", "Inactives"],
-  ];
-  return (
-    <>
-      <div className="cat-stats">
-        {[
-          ["Catégories source", all.length, "Référencées dans le client"],
-          ["Actives", active, "Visibles sur le Market"],
-          [
-            "Inactives",
-            hidden.length,
-            hidden.length === 1
-              ? hidden[0].name + " uniquement"
-              : "Masquées sur le Market",
-          ],
-        ].map(([label, count, description]) => (
-          <Card key={label}>
-            {label}
-            <div>
-              <strong>{count}</strong>
-              <small>{description}</small>
-            </div>
-          </Card>
-        ))}
-      </div>
-      <div className="cat-row">
-        <div>
-          <h2>Catégories de produits</h2>
-          <small>
-            Référence · {all.length} familles · {active} actives ·{" "}
-            {hidden.length} inactive{hidden.length !== 1 ? "s" : ""}
-          </small>
-        </div>
-        {update && (
-          <Button
-            className="cat-add"
-            onClick={() =>
-              edit({
-                id: crypto.randomUUID(),
-                name: "",
-                count: 0,
-                units: [],
-                active: true,
-              })
-            }
-          >
-            <Plus />
-            Ajouter une catégorie
-          </Button>
-        )}
-      </div>
-      <Card className="cat-filter">
-        <SearchBox
-          value={q}
-          change={search}
-          placeholder="Rechercher une catégorie…"
-        />
-        <NativeSelect
-          aria-label="Visibilité"
-          value={status}
-          onChange={(e) => filter(e.target.value)}
-        >
-          {options.map(([id, label]) => (
-            <option key={id} value={id}>
-              {id ? label : "Visibilité"}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Unité"
-          value={unit}
-          onChange={(e) => select(e.target.value)}
-        >
-          <option value="">Unité</option>
-          {units.map((u) => (
-            <option key={u}>{u}</option>
-          ))}
-        </NativeSelect>
-      </Card>
-      <Chips options={options} value={status} change={filter} />
-      <Card className="cat-table">
-        <h3>
-          Catégories de produits{" "}
-          <small>
-            {rows.length} catégorie{rows.length !== 1 ? "s" : ""}
-          </small>
-        </h3>
-        <DataTable
-          caption="Catégories de produits"
-          data={rows}
-          empty="Aucune catégorie trouvée."
-          columns={[
-            { header: "Catégorie", accessorKey: "name" },
-            { header: "Produits", accessorKey: "count" },
-            {
-              header: "Unités",
-              accessorKey: "units",
-              cell: ({ row }) => row.original.units.join(", "),
-            },
-            {
-              header: "Active",
-              accessorKey: "active",
-              cell: ({ row: { original: c } }) => (
-                <span>
-                  <Switch
-                    aria-label={"Visibilité de " + c.name}
-                    disabled={!update}
-                    checked={c.active}
-                    onCheckedChange={(active) => update?.({ ...c, active })}
-                  />
-                  {c.active ? "Active" : "Inactive"}
-                </span>
-              ),
-            },
-            {
-              header: "Actions",
-              cell: ({ row }) =>
-                update ? (
-                  <Button onClick={() => edit(row.original)}>Modifier</Button>
-                ) : (
-                  "Lecture seule"
-                ),
-            },
-          ]}
-        />
-      </Card>
-      <a href="#/mediatheque">Médiathèque</a>
-      {draft && update && (
-        <CategoryDialog
-          initial={draft}
-          data={data}
-          ImagePicker={ImagePicker}
-          close={() => edit(undefined)}
-          submit={(c) => {
-            update(c);
-            edit(undefined);
-            search("");
-            filter("");
-            select("");
-          }}
-        />
-      )}
-    </>
-  );
+import {useState} from "react";
+import {Button} from "../../../shared/ui/button";
+import {Card} from "../../../shared/ui/card";
+import {DataTable} from "../../../shared/ui/data-table";
+import {NativeSelect} from "../../../shared/ui/native-select";
+import {SearchBox} from "../components/Controls";
+import {LiveCategoryEditor} from "../components/LiveCategoryEditor";
+import {catalogApi} from "../api/catalogApi";
+import type {Category} from "../model/live";
+import type {Picker} from "../model/catalog";
+export function CategoriesPage({manage,ImagePicker}:{manage:boolean;ImagePicker:Picker}){
+ const query=catalogApi.useCategoryRegisterQuery(),units=catalogApi.useUnitDefinitionsQuery();
+ const [setStatus,result]=catalogApi.useCategoryStatusMutation();
+ const [q,setQ]=useState(""),[filter,setFilter]=useState(""),[editor,setEditor]=useState<Category|"new"|null>(null),[notice,setNotice]=useState("");
+ const rows=query.currentData??[];
+ const filtered=rows.filter(c=>(c.name+" "+c.code).toLowerCase().includes(q.trim().toLowerCase())&&(!filter||String(c.effectiveActive)===filter));
+ async function toggle(c:Category){try{await setStatus({id:c.id,active:!c.active}).unwrap();setNotice("Visibilité actualisée.");}catch{setNotice("Modification non confirmée.");}}
+ return <>
+  <div className="cat-stats">{[["Catégories",rows.length],["Visibles",rows.filter(c=>c.effectiveActive).length],["Masquées",rows.filter(c=>!c.effectiveActive).length]].map(([label,n])=><Card key={label}>{label}<strong>{query.currentData?n:"—"}</strong></Card>)}</div>
+  <div className="cat-row"><h2>Catégories et sous-catégories</h2>{manage&&<Button disabled={!units.currentData||!query.currentData} onClick={()=>setEditor("new")}>Ajouter une catégorie</Button>}</div>
+  <Card className="cat-filter"><SearchBox value={q} change={setQ} placeholder="Nom ou code…"/><NativeSelect value={filter} aria-label="Visibilité" onChange={e=>setFilter(e.target.value)}><option value="">Toutes</option><option value="true">Visibles</option><option value="false">Masquées</option></NativeSelect></Card>
+  {query.isError?<p role="alert">Catalogue indisponible. <Button onClick={()=>query.refetch()}>Réessayer</Button></p>:!query.currentData?<p role="status">Chargement…</p>:<Card className="cat-table"><DataTable caption="Catégories" data={filtered} empty="Aucune catégorie." columns={[
+   {header:"Nom",accessorKey:"name"},{header:"Code",accessorKey:"code"},{header:"Parent",accessorFn:c=>rows.find(p=>p.id===c.parentId)?.name??"—"},
+   {header:"Unités",accessorFn:c=>c.allowedUnits.join(", ")},{header:"Visibilité",accessorFn:c=>c.effectiveActive?"Visible":c.active?"Parent inactif":"Inactive"},
+   {header:"Actions",id:"actions",cell:({row})=>manage?<><Button disabled={!units.currentData} onClick={()=>setEditor(row.original)}>Modifier</Button>{" "}<Button variant="outline" disabled={result.isLoading} onClick={()=>toggle(row.original)}>{row.original.active?"Désactiver":"Activer"}</Button></>:"Lecture seule"}
+  ]}/></Card>}
+  {units.isError&&<p role="alert">Unités indisponibles. <Button onClick={()=>units.refetch()}>Réessayer</Button></p>}
+  {notice&&<p role="status">{notice}</p>}
+  {editor&&units.currentData&&<LiveCategoryEditor initial={editor==="new"?undefined:editor} categories={rows} units={units.currentData} ImagePicker={ImagePicker} close={()=>setEditor(null)}/>}
+ </>;
 }

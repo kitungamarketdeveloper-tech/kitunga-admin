@@ -590,3 +590,9 @@
     padding-right: 12%;
   }
 }
+
+.live-product-detail {display:grid;gap:16px;}
+.live-product-detail dl {display:grid;grid-template-columns: minmax(110px,1fr) 3fr;gap:8px;overflow-wrap:anywhere;}
+.live-product-detail h3 {margin:14px 0;}
+.live-category-drawer {top:0!important;left:auto!important;right:0!important;transform:none!important;translate:none!important;height:100dvh;max-height:100dvh!important;width:min(100vw,520px)!important;max-width:100vw!important;overflow-y:auto;border-radius:0!important;}
+.live-category-drawer label {display:block;margin-top:10px;}

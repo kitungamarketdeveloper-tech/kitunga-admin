@@ -255,6 +255,8 @@ export function AdminLayout({
             <Catalog
               hash={hash}
               manage={can("catalog.manage")}
+              canInventory={can("inventory.read")}
+              canPricing={can("pricing.read")}
               ImagePicker={CategoryImagePicker}
             />
           </Suspense>

@@ -1,96 +1,26 @@
-import { useState } from "react";
-import { Card } from "../../../shared/ui/card";
-import { Button } from "../../../shared/ui/button";
-import { NativeSelect } from "../../../shared/ui/native-select";
-import { DataTable } from "../../../shared/ui/data-table";
-import { Pagination } from "../../../shared/ui/pagination";
-import { SearchBox, Chips, StockBadge } from "../components/Controls";
-import {
-  filterProducts,
-  stock,
-  price,
-  type CatalogData,
-} from "../model/catalog";
-export function ProductsPage({ data }: { data: CatalogData }) {
-  const [q, search] = useState(""),
-    [status, filter] = useState(""),
-    [current, go] = useState(1);
-  const rows = filterProducts(data.products, q, status);
-  const total = Math.max(1, Math.ceil(rows.length / 10)),
-    page = Math.min(current, total);
-  function select(v: string) {
-    filter(v);
-    go(1);
-  }
-  return (
-    <div className="cat-products">
-      <h2>Produits du catalogue</h2>
-      <p>
-        {rows.length} produit{rows.length !== 1 ? "s" : ""}
-      </p>
-      <div className="cat-filter">
-        <SearchBox
-          value={q}
-          change={(v) => {
-            search(v);
-            go(1);
-          }}
-          placeholder="Rechercher un produit…"
-        />
-        <NativeSelect
-          aria-label="Disponibilité"
-          value={status}
-          onChange={(e) => select(e.target.value)}
-        >
-          <option value="">Toutes disponibilités</option>
-          <option value="available">En stock</option>
-          <option value="empty">En rupture</option>
-        </NativeSelect>
-      </div>
-      <Chips
-        value={status}
-        change={select}
-        options={[
-          ["", "Tous les produits"],
-          ["empty", "En rupture"],
-        ]}
-      />
-      <Card className="cat-table">
-        <h3>Produits</h3>
-        <DataTable
-          caption="Produits"
-          empty="Aucun produit trouvé."
-          data={rows.slice((page - 1) * 10, page * 10)}
-          columns={[
-            { header: "Produit", accessorKey: "name" },
-            {
-              header: "Catégorie",
-              cell: ({ row }) =>
-                data.categories.find((c) => c.id === row.original.category)
-                  ?.name || "—",
-            },
-            { header: "Stock", cell: ({ row }) => stock(row.original) },
-            { header: "Prix source", cell: ({ row }) => price(row.original) },
-            {
-              header: "État stock",
-              cell: ({ row }) => <StockBadge qty={row.original.stock} />,
-            },
-            {
-              header: "Actions",
-              cell: ({ row }) => (
-                <Button asChild>
-                  <a href={"#/catalogue/produits/" + row.original.id}>Voir</a>
-                </Button>
-              ),
-            },
-          ]}
-        />
-        <div className="cat-row">
-          {rows.length} produit(s) · Page {page} / {total}
-          <Pagination page={page} total={total} onChange={go} alwaysVisible />
-        </div>
-      </Card>
-      <small>Catalogue des produits et de leurs unités.</small>
-    </div>
-  );
+import {useEffect,useState} from "react";
+import {Card} from "../../../shared/ui/card";
+import {Button} from "../../../shared/ui/button";
+import {NativeSelect} from "../../../shared/ui/native-select";
+import {DataTable} from "../../../shared/ui/data-table";
+import {Pagination} from "../../../shared/ui/pagination";
+import {SearchBox} from "../components/Controls";
+import {catalogApi} from "../api/catalogApi";
+import {publication} from "../model/live";
+export function ProductsPage(){
+ const [q,setQ]=useState(""),[term,setTerm]=useState(""),[categoryId,setCategory]=useState(""),[sort,setSort]=useState("newest"),[page,setPage]=useState(1);
+ useEffect(()=>{const timer=setTimeout(()=>{setTerm(q.trim().slice(0,100));setPage(1);},300);return()=>clearTimeout(timer);},[q]);
+ const categories=catalogApi.useCategoryRegisterQuery();
+ const query=catalogApi.useProductRegisterQuery({page,limit:20,sort,...(term?{search:term}:{}),...(categoryId?{categoryId}:{})});
+ const data=query.currentData,pages=data?Math.ceil(data.total/data.limit):0;
+ useEffect(()=>{if(data&&page>Math.max(1,pages))setPage(Math.max(1,pages));},[data,page,pages]);
+ return <><h2>Produits du catalogue</h2><div className="cat-filter"><SearchBox value={q} change={setQ} placeholder="Produit ou origine…"/>
+  <NativeSelect aria-label="Catégorie" value={categoryId} onChange={e=>{setCategory(e.target.value);setPage(1);}}><option value="">Toutes catégories</option>{categories.currentData?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>
+  <NativeSelect aria-label="Tri" value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="newest">Récents</option><option value="name">Nom</option></NativeSelect></div>
+  <Card className="cat-table">{query.isError?<p role="alert">Produits indisponibles. <Button onClick={()=>query.refetch()}>Réessayer</Button></p>:!data?<p role="status">Chargement…</p>:<>
+   <DataTable caption="Produits" data={data.items} empty="Aucun produit." columns={[
+    {header:"Produit",accessorKey:"name"},{header:"Catégorie",accessorFn:p=>p.category.name},{header:"Origine",accessorKey:"origin"},{header:"Unité",accessorKey:"unit"},{header:"Publication",accessorFn:p=>publication[p.publicationStatus]??p.publicationStatus},
+    {header:"Actions",id:"actions",cell:({row})=><Button asChild><a href={"#/catalogue/produits/"+row.original.id}>Voir</a></Button>}
+   ]}/><div className="cat-row">{data.total} produit(s)<Pagination page={page} total={pages} onChange={setPage}/></div>
+  </>}</Card></>;
 }

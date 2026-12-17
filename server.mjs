@@ -26,6 +26,8 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/admin/catalog/products",
+  "/catalog/unit-definitions",
   "/admin/users",
   "/admin/kyc",
   "/admin/business-accounts",
@@ -93,6 +95,17 @@ async function api(req, res, url) {
     kycFinalPatch = new RegExp("^/admin/kyc/" + uuid + "/review$", "i").test(path),
     businessApproval = new RegExp("^/admin/pricing/customers/" + uuid + "/approval$", "i").test(path),
     kycPatch = kycDocumentPatch || kycFinalPatch || businessApproval,
+    catalogRead = new RegExp("^/admin/catalog/(categories|products)/" + uuid + "$", "i").test(path) ||
+      new RegExp("^/admin/inventory/" + uuid + "(/movements|/reservations)?$", "i").test(path) ||
+      new RegExp("^/admin/pricing/products/" + uuid + "$", "i").test(path),
+    categoryCreate = path === "/admin/catalog/categories" && req.method === "POST",
+    categoryUpdate = new RegExp("^/admin/catalog/categories/" + uuid + "$", "i").test(path) && req.method === "PUT",
+    categoryActive = new RegExp("^/admin/catalog/categories/" + uuid + "/active$", "i").test(path),
+    categoryImageDelete = new RegExp("^/admin/catalog/categories/" + uuid + "/image$", "i").test(path) && req.method === "DELETE",
+    productModeration = new RegExp("^/admin/catalog/products/" + uuid + "/moderation$", "i").test(path),
+    productFeatured = new RegExp("^/admin/catalog/products/" + uuid + "/featured$", "i").test(path),
+    catalogPatch = categoryActive || productModeration || productFeatured,
+    catalogWrite = categoryCreate || categoryUpdate || catalogPatch,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -102,7 +115,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -113,11 +126,11 @@ async function api(req, res, url) {
     );
   const method = post
     ? "POST"
-    : operator || userPatch || kycPatch
+    : categoryImageDelete ? "DELETE" : operator || userPatch || kycPatch || catalogPatch
       ? "PATCH"
-      : binding
+      : binding || categoryUpdate
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -167,7 +180,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || binding || operator || administrative || missionWrite || userPatch || kycPatch) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -181,6 +194,30 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (catalogWrite) {
+      try {
+        const d=JSON.parse(payload.toString());
+        if(categoryCreate||categoryUpdate){
+          const units=["KG","BOTTE","PLATEAU","CAISSE","SAC","CASIER","PIECE","CAGEOT"];
+          if(typeof d.name!=="string"||!d.name.trim()||d.name.trim().length>100||
+            !(d.description===null||typeof d.description==="string"&&d.description.length<=500)||
+            !Number.isInteger(d.position)||d.position<0||d.position>10000||
+            !Array.isArray(d.allowedUnits)||!d.allowedUnits.length||d.allowedUnits.length>8||new Set(d.allowedUnits).size!==d.allowedUnits.length||d.allowedUnits.some(u=>!units.includes(u)))return send(400);
+          const input={name:d.name.trim(),description:d.description,position:d.position,allowedUnits:d.allowedUnits};
+          if(categoryCreate){
+            if(typeof d.code!=="string"||!/^[A-Z][A-Z0-9_]{1,39}$/.test(d.code)||d.parentId!==undefined&&(typeof d.parentId!=="string"||!new RegExp("^"+uuid+"$","i").test(d.parentId)))return send(400);
+            payload=JSON.stringify({...input,code:d.code,...(d.parentId?{parentId:d.parentId}:{})});
+          }else payload=JSON.stringify(input);
+        }else if(categoryActive){
+          if(typeof d.active!=="boolean")return send(400);payload=JSON.stringify({active:d.active});
+        }else if(productModeration){
+          if(typeof d.blocked!=="boolean"||typeof d.reason!=="string"||d.reason.trim().length<5||d.reason.trim().length>500)return send(400);
+          payload=JSON.stringify({blocked:d.blocked,reason:d.reason.trim()});
+        }else{
+          if(d.rank!==null&&(!Number.isInteger(d.rank)||d.rank<0||d.rank>10000))return send(400);payload=JSON.stringify({rank:d.rank});
+        }
+      }catch{return send(400);}
+    }
     if (kycPatch) {
       try {
         const data = JSON.parse(payload.toString());
@@ -258,7 +295,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete ? "" : url.search),
       payload,
       s.accessToken,
       agent,
