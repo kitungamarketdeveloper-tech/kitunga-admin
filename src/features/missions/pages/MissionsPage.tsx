@@ -4,15 +4,17 @@ import { Card } from "../../../shared/ui/card";
 import { Pagination } from "../../../shared/ui/pagination";
 import type { Order } from "../../../shared/orders/orders";
 import { available, hasMission, type Assignment } from "../model/dispatch";
-import { fleet } from "../model/fleet";
+import type { Rider } from "../model/dispatch";
 import { AssignmentPanel } from "../components/AssignmentPanel";
 import { MissionTable } from "../components/MissionTable";
 export function MissionsPage({
+  fleet,
   orders,
   canAssign,
   canLocate,
   confirm,
 }: {
+  fleet: Rider[];
   orders: Order[];
   canAssign: boolean;
   canLocate: boolean;
@@ -63,6 +65,7 @@ export function MissionsPage({
           ))}
         </div>
         <AssignmentPanel
+          fleet={fleet}
           orders={orders}
           canAssign={canAssign}
           canLocate={canLocate}

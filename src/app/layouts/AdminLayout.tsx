@@ -7,6 +7,7 @@ import { OrdersPage, OrderDetailsPage } from "../../features/orders";
 import { DashboardPage } from "../../features/dashboard";
 import {
   allowed,
+  profileId,
   missionReference,
   orderReference,
   resolveRoute,
@@ -16,6 +17,9 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Users = lazy(() =>
+  import("../../features/users").then((m) => ({ default: m.Users })),
+);
 const Missions = lazy(() =>
   import("../../features/missions").then((module) => ({
     default: module.Missions,
@@ -32,6 +36,7 @@ export function AdminLayout({
     user.superAdmin || user.permissions.includes(key);
   const [hash, change] = useState(location.hash);
   const route = resolveRoute(hash);
+  const account = profileId(hash);
   const mission = missionReference(hash);
   const reference = orderReference(hash);
   const source =
@@ -41,6 +46,18 @@ export function AdminLayout({
   const [signOut, { isLoading: leaving }] = authApi.useLogoutMutation();
   useEffect(() => {
     const update = (e: HashChangeEvent) => {
+      const oldHash = new URL(e.oldURL).hash;
+      if (oldHash === "#/utilisateurs" && profileId(location.hash))
+        history.replaceState({ fromRegister: true }, "");
+      const priorProfile = profileId(oldHash);
+      if (priorProfile && location.hash === "#/utilisateurs")
+        requestAnimationFrame(() => {
+          const target = document.querySelector<HTMLElement>(
+            '[data-profile="' + priorProfile + '"]',
+          );
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "nearest" });
+        });
       const previous = orderReference(new URL(e.oldURL).hash);
       if (orderReference(location.hash) && !previous) {
         history.replaceState(
@@ -67,12 +84,14 @@ export function AdminLayout({
   }, []);
   useEffect(() => {
     document.title =
-      (mission
-        ? "Mission #" + mission
-        : reference
-          ? "Commande #" + reference
-          : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
-  }, [route, reference, mission]);
+      (account
+        ? "Profil utilisateur"
+        : mission
+          ? "Mission #" + mission
+          : reference
+            ? "Commande #" + reference
+            : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
+  }, [route, reference, mission, account]);
   async function logout() {
     try {
       await signOut().unwrap();
@@ -118,7 +137,22 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "missions" ? (
+        {id === "utilisateurs" ? (
+          <Suspense
+            fallback={
+              <article role="status">Chargement des utilisateurs…</article>
+            }
+          >
+            <Users
+              id={account}
+              can={can}
+              actor={
+                [user.firstName, user.lastName].join(" ").trim() ||
+                "Administrateur"
+              }
+            />
+          </Suspense>
+        ) : id === "missions" ? (
           <Suspense
             fallback={<article role="status">Chargement des missions…</article>}
           >

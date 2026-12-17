@@ -1,3 +1,4 @@
+import { decisions } from "../shared/accounts/decisions";
 import {
   configureStore,
   createListenerMiddleware,
@@ -16,6 +17,7 @@ listener.startListening({
 export const store = configureStore({
   reducer: {
     session: session.reducer,
+    decisions: decisions.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefault) =>

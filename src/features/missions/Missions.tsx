@@ -1,4 +1,5 @@
-import { useDispatch } from "react-redux";
+import { isSuspended, type Decision } from "../../shared/accounts/decisions";
+import { useDispatch, useSelector } from "react-redux";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { ordersApi } from "../../shared/orders/api/ordersApi";
 import { today } from "../../shared/orders/orders";
@@ -7,7 +8,7 @@ import { MissionsPage } from "./pages/MissionsPage";
 import { MissionDetailsPage } from "./pages/MissionDetailsPage";
 import { BlockedMissionPage } from "./pages/BlockedMissionPage";
 import { assign, hasMission, type Assignment } from "./model/dispatch";
-import { fleet } from "./model/fleet";
+import { fleet as roster } from "./model/fleet";
 import "./missions.css";
 export function Missions({
   reference,
@@ -18,6 +19,10 @@ export function Missions({
   canAssign: boolean;
   canLocate: boolean;
 }) {
+  const events = useSelector(
+    (state: { decisions: Decision[] }) => state.decisions,
+  );
+  const fleet = roster.filter((r) => !isSuspended(events, r.id));
   const day = today();
   const {
     currentData: orders,
@@ -54,6 +59,7 @@ export function Missions({
     <>
       <div hidden={!!reference}>
         <MissionsPage
+          fleet={fleet}
           orders={orders}
           canAssign={canAssign}
           canLocate={canLocate}

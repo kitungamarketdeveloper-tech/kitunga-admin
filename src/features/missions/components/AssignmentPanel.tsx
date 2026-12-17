@@ -3,14 +3,16 @@ import { Card } from "../../../shared/ui/card";
 import { NativeSelect } from "../../../shared/ui/native-select";
 import type { Order } from "../../../shared/orders/orders";
 import { eligible, candidates, type Assignment } from "../model/dispatch";
-import { fleet } from "../model/fleet";
+import type { Rider } from "../model/dispatch";
 import { AssignmentDialog } from "./AssignmentDialog";
 export function AssignmentPanel({
+  fleet,
   orders,
   confirm,
   canLocate,
   canAssign,
 }: {
+  fleet: Rider[];
   orders: Order[];
   confirm: (request: Assignment) => void;
   canAssign: boolean;

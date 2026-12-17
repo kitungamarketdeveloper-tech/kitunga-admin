@@ -1,3 +1,4 @@
+import "./alert-dialog.css";
 import * as Dialog from "@radix-ui/react-alert-dialog";
 import type { ComponentProps } from "react";
 import { cn } from "./utils";

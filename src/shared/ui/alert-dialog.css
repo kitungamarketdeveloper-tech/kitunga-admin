@@ -1,0 +1,6 @@
+[data-slot="alert-dialog-overlay"] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(16, 34, 26, 0.42);
+}
