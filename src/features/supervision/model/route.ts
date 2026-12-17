@@ -49,14 +49,14 @@ export function decodePolyline(encoded: string): MapPoint[] | null {
 }
 
 export function activeRoute(result: MissionRouteResult | undefined, mission: FleetMission | undefined, now: number) {
-  if (!mission || !fresh(mission, now) || result?.status !== "AVAILABLE" ||
+  if (!mission || !fresh(mission, now) || result?.status !== "AVAILABLE" || !result.route ||
       result.missionId !== mission.id || result.targetType !== routeTarget(mission.status)) return undefined;
   const route = result.route;
   const calculated = Date.parse(route.calculatedAt);
   if (route.provider !== "GOOGLE_ROUTES" || route.travelMode !== "DRIVE" ||
       !Number.isFinite(calculated) || calculated > now + 15_000 || now - calculated >= 120_000 ||
-      !Number.isSafeInteger(route.roadDistanceMeters) || route.roadDistanceMeters < 0 ||
-      !Number.isSafeInteger(route.durationSeconds) || route.durationSeconds < 0 ||
+      !Number.isSafeInteger(route.roadDistanceMeters) || route.roadDistanceMeters < 0 || route.roadDistanceMeters > 20_000_000 ||
+      !Number.isSafeInteger(route.durationSeconds) || route.durationSeconds < 0 || route.durationSeconds > 604_800 ||
       !Number.isFinite(Date.parse(route.estimatedArrivalAt))) return undefined;
   const path = decodePolyline(route.encodedPolyline);
   return path ? { ...result, path } : undefined;
