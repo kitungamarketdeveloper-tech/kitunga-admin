@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { LibraryPage } from "../../features/media";
 import { SessionsPage, PermissionsPage } from "../../features/security";
 import { Auth, authApi, type Admin } from "../../features/auth";
@@ -7,6 +7,7 @@ import { OrdersPage, OrderDetailsPage } from "../../features/orders";
 import { DashboardPage } from "../../features/dashboard";
 import {
   allowed,
+  missionReference,
   orderReference,
   resolveRoute,
   routes,
@@ -15,6 +16,11 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Missions = lazy(() =>
+  import("../../features/missions").then((module) => ({
+    default: module.Missions,
+  })),
+);
 export function AdminLayout({
   user,
   exit,
@@ -26,6 +32,7 @@ export function AdminLayout({
     user.superAdmin || user.permissions.includes(key);
   const [hash, change] = useState(location.hash);
   const route = resolveRoute(hash);
+  const mission = missionReference(hash);
   const reference = orderReference(hash);
   const source =
     reference && hash.endsWith("?from=accueil") ? "accueil" : route?.[0];
@@ -60,10 +67,12 @@ export function AdminLayout({
   }, []);
   useEffect(() => {
     document.title =
-      (reference
-        ? "Commande #" + reference
-        : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
-  }, [route, reference]);
+      (mission
+        ? "Mission #" + mission
+        : reference
+          ? "Commande #" + reference
+          : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
+  }, [route, reference, mission]);
   async function logout() {
     try {
       await signOut().unwrap();
@@ -109,7 +118,17 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {source === "accueil" || source === "commandes" ? (
+        {id === "missions" ? (
+          <Suspense
+            fallback={<article role="status">Chargement des missions…</article>}
+          >
+            <Missions
+              reference={mission}
+              canAssign={can("missions.assign") && can("riders.location.read")}
+              canLocate={can("riders.location.read")}
+            />
+          </Suspense>
+        ) : source === "accueil" || source === "commandes" ? (
           <>
             <div hidden={!!reference}>
               {source === "accueil" ? (

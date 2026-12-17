@@ -53,5 +53,33 @@ export function demoOrders(day: string): Order[] {
       });
     }
   }
-  return orders.sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+  const riders = [
+    ["R1", "Patrick Mbala"],
+    ["R2", "Junior Ilunga"],
+    ["R4", "Carine Mbuyi"],
+    ["R5", "Eric Lunda"],
+  ];
+  const sorted = orders.sort((a, b) =>
+    (b.day + b.time).localeCompare(a.day + a.time),
+  );
+
+  for (const order of sorted) {
+    if (order.state === "escrow" && order.day >= daysBefore(day, 6))
+      order.ready = true;
+    if (order.day === day && order.reference === "KT04819")
+      order.mission = {
+        riderId: "R3",
+        rider: "David Banza",
+        status: "complete",
+        duration: 26,
+      };
+    if (
+      (order.state === "transit" || order.state === "blocked") &&
+      riders.length
+    ) {
+      const [riderId, rider] = riders.shift()!;
+      order.mission = { riderId, rider, status: order.state, duration: 18 };
+    }
+  }
+  return sorted;
 }

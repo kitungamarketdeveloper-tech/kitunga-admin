@@ -44,7 +44,7 @@ export function demoDetail(order: Order) {
   const failures = blocked ? 4 : state === "transit" ? 1 : 0;
   const attempts = Array.from({ length: failures }, (_, index) => ({
     at: before(failures - index - 1),
-    actor: "Patrick",
+    actor: order.mission?.rider ?? "Livreur",
     event: "Vérification de remise",
     result: "Échec",
     remaining: String(3 - index),
@@ -52,7 +52,7 @@ export function demoDetail(order: Order) {
   if (complete)
     attempts.push({
       at: time,
-      actor: "Patrick",
+      actor: order.mission?.rider ?? "Livreur",
       event: "Vérification de remise",
       result: "Validée",
       remaining: "—",
@@ -63,7 +63,11 @@ export function demoDetail(order: Order) {
     timeline,
     failures,
     attempts,
-    rider: pending ? "À affecter" : "Patrick · affectation administrative",
+    rider: order.mission
+      ? order.mission.rider + " · affectation administrative"
+      : pending
+        ? "À affecter"
+        : "Non renseigné",
     handoff: complete
       ? "Remise confirmée"
       : blocked

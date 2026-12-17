@@ -6,6 +6,14 @@ export const states = {
   dispute: "En litige",
 };
 export type Order = {
+  ready?: boolean;
+  mission?: {
+    riderId: string;
+    rider: string;
+    status: "assigned" | "transit" | "blocked" | "complete";
+    duration: number;
+    reason?: string;
+  };
   reference: string;
   commune: string;
   origin: string;

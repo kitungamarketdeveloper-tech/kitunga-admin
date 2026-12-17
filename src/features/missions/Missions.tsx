@@ -1,0 +1,76 @@
+import { useDispatch } from "react-redux";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import { ordersApi } from "../../shared/orders/api/ordersApi";
+import { today } from "../../shared/orders/orders";
+import { Button } from "../../shared/ui/button";
+import { MissionsPage } from "./pages/MissionsPage";
+import { MissionDetailsPage } from "./pages/MissionDetailsPage";
+import { BlockedMissionPage } from "./pages/BlockedMissionPage";
+import { assign, hasMission, type Assignment } from "./model/dispatch";
+import { fleet } from "./model/fleet";
+import "./missions.css";
+export function Missions({
+  reference,
+  canAssign,
+  canLocate,
+}: {
+  reference?: string;
+  canAssign: boolean;
+  canLocate: boolean;
+}) {
+  const day = today();
+  const {
+    currentData: orders,
+    isError,
+    refetch,
+  } = ordersApi.useOrdersQuery(day);
+  const dispatch =
+    useDispatch<
+      ThunkDispatch<
+        { adminApi: ReturnType<typeof ordersApi.reducer> },
+        unknown,
+        UnknownAction
+      >
+    >();
+  function confirm(request: Assignment) {
+    if (!import.meta.env.DEV || !canAssign || !canLocate) return false;
+    const updated = dispatch(
+      ordersApi.util.updateQueryData("orders", day, (draft) => {
+        assign(draft, fleet, request);
+      }),
+    );
+    return updated.patches.length > 0;
+  }
+  if (isError)
+    return (
+      <article>
+        <p role="alert">Chargement des missions impossible.</p>
+        <Button onClick={() => refetch()}>Réessayer</Button>
+      </article>
+    );
+  if (!orders) return <article role="status">Chargement des missions…</article>;
+  const order = orders.find((o) => o.reference === reference);
+  return (
+    <>
+      <div hidden={!!reference}>
+        <MissionsPage
+          orders={orders}
+          canAssign={canAssign}
+          canLocate={canLocate}
+          confirm={confirm}
+        />
+      </div>
+      {reference &&
+        (!order || !hasMission(order) ? (
+          <article>
+            <h2>Mission introuvable</h2>
+            <a href="#/missions">Retour aux missions</a>
+          </article>
+        ) : order.mission.status === "blocked" ? (
+          <BlockedMissionPage order={order} />
+        ) : (
+          <MissionDetailsPage order={order} />
+        ))}
+    </>
+  );
+}

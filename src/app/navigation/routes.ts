@@ -53,12 +53,14 @@ export const routes = [
 ];
 export type Route = (typeof routes)[number];
 export function allowed(id: string, can: (key: string) => boolean) {
+  if (id === "missions") return can("missions.read");
   if (id === "commandes") return can("orders.read");
   if (id === "roles") return can("users.read");
   if (id === "sessions") return can("security.read") && can("sessions.read");
   return true;
 }
 export function resolveRoute(hash: string) {
+  if (missionReference(hash)) return routes.find(([id]) => id === "missions");
   if (orderReference(hash)) return routes.find(([id]) => id === "commandes");
   const key = hash.replace(/^#\/?/, "") || "accueil";
   return routes.find(([id]) => id === key);
@@ -71,4 +73,8 @@ export function section(id: string) {
 
 export function orderReference(hash: string) {
   return /^#\/commandes\/(KT\d{5,})(?:\?from=accueil)?$/.exec(hash)?.[1];
+}
+
+export function missionReference(hash: string) {
+  return /^#\/missions\/(KT\d{5,})$/.exec(hash)?.[1];
 }
