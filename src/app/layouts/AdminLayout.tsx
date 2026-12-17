@@ -174,6 +174,7 @@ export function AdminLayout({
         }
       }}
     >
+      <a className="skip-to-workspace" href="#workspace" onClick={e=>{e.preventDefault();document.getElementById("workspace")?.focus();}}>Aller au contenu principal</a>
       <TopBar
         key={hash}
         user={user}
@@ -184,7 +185,7 @@ export function AdminLayout({
         toggle={() => toggle(!open)}
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} can={can} />
-      <main className="workspace" onClick={() => toggle(false)}>
+      <main id="workspace" tabIndex={-1} className="workspace" onClick={() => toggle(false)}>
         {["audit", "roles", "sessions", "mes-sessions", "connexions"].includes(id) ? (
           <Suspense fallback={<article>Chargement…</article>}>
             <Security

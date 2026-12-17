@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createServer} from "vite";
+import {createElement as h} from "react";
+import {renderToStaticMarkup as render} from "react-dom/server";
+test("Tableau, badge, pagination et bouton partagés : sémantique et états limites",async t=>{
+ const v=await createServer({configFile:false,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}});t.after(()=>v.close());
+ const {DataTable}=await v.ssrLoadModule("/src/shared/ui/data-table.tsx");
+ const {Pagination}=await v.ssrLoadModule("/src/shared/ui/pagination.tsx");
+ const {StatusBadge}=await v.ssrLoadModule("/src/shared/ui/status-badge.tsx");
+ const {Button}=await v.ssrLoadModule("/src/shared/ui/button.tsx");
+ const columns=[{header:"Référence",accessorKey:"ref"}];
+ const table=render(h(DataTable,{data:[{ref:"KT12345"}],columns,caption:"Commandes",empty:"Aucune commande"}));
+ assert.match(table,/role="region"/);assert.match(table,/tabindex="0"/i);assert.match(table,/scope="col"/);assert.match(table,/KT12345/);
+ const empty=render(h(DataTable,{data:[],columns,caption:"Commandes",empty:"Aucune commande"}));
+ assert.match(empty,/data-empty="true"/);assert.match(empty,/role="status"/);assert.match(empty,/Aucune commande/);
+ const pagination=render(h(Pagination,{page:3,total:2,onChange:()=>{}}));assert.match(pagination,/Page hors registre/);assert.match(pagination,/aria-label="Page suivante"[^>]*disabled/);
+ assert.match(render(h(Pagination,{page:1,total:0,alwaysVisible:true,onChange:()=>{}})),/Aucun résultat/);
+ assert.match(render(h(StatusBadge,{label:"À examiner",tone:"warning"})),/data-tone="warning"/);
+ assert.match(render(h(Button,null,"Annuler")),/type="button"/);
+ assert.match(render(h(Button,{type:"submit"},"Valider")),/type="submit"/);
+});

@@ -22,7 +22,7 @@ export function DataTable<T>({
     getCoreRowModel: getCoreRowModel(),
   });
   return (
-    <div data-slot="table-container">
+    <div data-slot="table-container" role="region" aria-label={caption + " — tableau défilable"} tabIndex={0}>
       <table data-slot="table" aria-label={caption}>
         <thead>
           {table.getHeaderGroups().map((group) => (
@@ -53,8 +53,8 @@ export function DataTable<T>({
               </tr>
             ))
           ) : (
-            <tr>
-              <td colSpan={columns.length}>{empty}</td>
+            <tr data-empty="true">
+              <td colSpan={columns.length}><div className="table-empty" role="status">{empty}</div></td>
             </tr>
           )}
         </tbody>

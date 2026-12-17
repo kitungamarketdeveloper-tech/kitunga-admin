@@ -4,6 +4,7 @@ import { store } from "./app/store";
 import "@fontsource-variable/inter/index.css";
 import "./app/styles/global.css";
 import "./app/styles/typography.css";
+import "./shared/ui/admin-primitives.css";
 import { App } from "./app/App";
 import { Auth } from "./features/auth";
 const preview = import.meta.env.DEV
