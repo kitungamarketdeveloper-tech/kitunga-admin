@@ -114,6 +114,7 @@ async function api(req, res, url) {
     orderEscrow = new RegExp("^/admin/escrow/orders/" + uuid + "$", "i").test(path),
     missionRead = new RegExp("^/admin/missions/" + uuid + "(/tracking)?$", "i").test(path) ||
       new RegExp("^/admin/missions/orders/" + uuid + "/candidates$", "i").test(path),
+    missionHistory = new RegExp("^/admin/missions/" + uuid + "/tracking/history$", "i").test(path),
     missionRoute = new RegExp("^/admin/missions/" + uuid + "/route$", "i").test(path),
     mapConfig = path === "/admin/tracking/map/config",
     missionAssign = new RegExp("^/admin/missions/orders/" + uuid + "/assign$", "i").test(path),
@@ -186,7 +187,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding || categoryUpdate || riderRuleWrite
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead || disputeRead || financeRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || missionHistory || userRead || kycRead || catalogRead || disputeRead || financeRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -242,6 +243,14 @@ async function api(req, res, url) {
     return mayReadMaps(result.data) ? send(200, mapsConfig) : send(403);
   }
   if (missionRoute && url.search) return send(400);
+  if (missionHistory) {
+    const keys = [...url.searchParams.keys()];
+    if (keys.some(key => !["limit", "before"].includes(key)) || new Set(keys).size !== keys.length) return send(400);
+    const limit = url.searchParams.get("limit");
+    const before = url.searchParams.get("before");
+    if (limit !== null && (!/^[1-9][0-9]{0,2}$/.test(limit) || Number(limit) > 500)) return send(400);
+    if (before !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(before) || !Number.isFinite(Date.parse(before)))) return send(400);
+  }
   let payload = logout ? "{}" : undefined,
     type;
   if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || missionRoute || userPatch || kycPatch || catalogWrite || disputeWrite || financeWrite || riderWrite || alertAck) {

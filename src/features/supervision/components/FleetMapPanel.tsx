@@ -2,6 +2,9 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { fleetApi } from "../api/fleetApi";
 import type { FleetMission } from "../model/fleet";
 import { useMissionRoute } from "../model/useMissionRoute";
+import { useMissionHistory } from "../model/useMissionHistory";
+import { historySegments } from "../model/history";
+import { MissionHistoryControls } from "./MissionHistoryControls";
 import { decodePolyline } from "../model/route";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../shared/ui/card";
 import { MissionRouteControls } from "./MissionRouteControls";
@@ -16,6 +19,9 @@ export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
   const [ready, setReady] = useState(false);
   const selected = items.find(mission => mission.id === selectedId);
   const route = useMissionRoute(selected, now, ready && config?.enabled === true);
+  const history = useMissionHistory(selected?.id, ready && config?.enabled === true, now);
+  const historyItems = history.track?.items;
+  const segments = useMemo(() => historyItems ? historySegments(historyItems) : [], [historyItems]);
   const encoded = route.route?.route.encodedPolyline;
   const path = useMemo(() => encoded ? decodePolyline(encoded) ?? undefined : undefined, [encoded]);
 
@@ -27,11 +33,14 @@ export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
           config?.enabled === true ? (
             <Suspense fallback={<p role="status">Chargement de la carte…</p>}>
               <MapView config={config} items={items} now={now} selectedId={selected?.id ?? null}
-                onSelect={onSelect} onReady={setReady} routePath={path} />
+                onSelect={onSelect} onReady={setReady} routePath={path} historyPaths={segments} />
             </Suspense>
           ) : <p role="status">{query.isFetching ? "Vérification de la configuration…" :
             "Google Maps non configuré. Le registre reste disponible."}</p>}
-        {selected && <MissionRouteControls mission={selected} state={route} onClose={() => onSelect(null)} />}
+        {selected && <>
+          <MissionRouteControls mission={selected} state={route} onClose={() => onSelect(null)} />
+          <MissionHistoryControls state={history} />
+        </>}
       </CardContent>
     </Card>
   );
