@@ -1,0 +1,42 @@
+name: Map dependency lock bootstrap
+on:
+  push:
+    branches: ['chore/supervision-map-lock']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and verify MapLibre lockfile
+        run: |
+          cp package-lock.json /tmp/original-map-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact maplibre-gl@6.22.0
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --input-type=module -e "import { getVersion, setWorkerUrl } from 'maplibre-gl'; console.log(getVersion()); if (typeof setWorkerUrl !== 'function') process.exit(1)"
+          ls node_modules/maplibre-gl/dist/
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const before = JSON.parse(fs.readFileSync('/tmp/original-map-lock.json','utf8'));
+          const after = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for (const key of Object.keys(before.packages)) {
+            if (!(key in after.packages)) console.log('MAP_DELTA|'+JSON.stringify({key,entry:null}));
+          }
+          for (const [key,entry] of Object.entries(after.packages)) {
+            if (JSON.stringify(entry)!==JSON.stringify(before.packages[key])) console.log('MAP_DELTA|'+JSON.stringify({key,entry}));
+          }
+          console.log('MAP_COUNT|'+Object.keys(after.packages).length);
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map-package-lock
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 3
