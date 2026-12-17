@@ -50,3 +50,5 @@ export function revokeMode(row: SessionRow, rights: Rights) {
 export type Page<T>={items:T[];total:number;page:number;limit:number};
 export type OwnSession={id:string;current?:boolean;createdAt:string|null;lastSeenAt:string|null;expiresAt:string;revokedAt:string|null;mfaVerifiedAt:string|null;originIp:string|null;userAgent:string|null;status:keyof typeof states};
 export type LoginEvent={id:string;userId:string|null;role:string;outcome:string;stage:string;originIp:string|null;userAgent:string|null;sessionId:string|null;createdAt:string};
+
+export const validRevocationReason = (reason: string) => reason.trim().length >= 5 && reason.trim().length <= 500;

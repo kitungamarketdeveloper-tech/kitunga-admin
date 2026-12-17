@@ -9,10 +9,9 @@ import {
 import { Textarea } from "../../../shared/ui/textarea";
 import { Label } from "../../../shared/ui/label";
 import { Button } from "../../../shared/ui/button";
-import { validReason } from "../../../shared/accounts/decisions";
 import { message } from "../../../shared/api/errors";
 import { securityApi } from "../api/securityApi";
-import { revokeMode, type Rights, type SessionRow } from "../model/types";
+import { revokeMode, validRevocationReason, type Rights, type SessionRow } from "../model/types";
 import { stamp } from "../model/audit";
 export function RevokeDialog({
   row,
@@ -29,7 +28,7 @@ export function RevokeDialog({
   const [revoke, { isLoading, error }] = securityApi.useRevokeMutation();
   const mode = revokeMode(row, rights);
   const personal = mode === "personal",
-    ready = !!mode && (personal || validReason(reason));
+    ready = !!mode && (personal || validRevocationReason(reason));
   const lock = useRef(false);
   async function submit() {
     if (isLoading || !ready || lock.current) return;

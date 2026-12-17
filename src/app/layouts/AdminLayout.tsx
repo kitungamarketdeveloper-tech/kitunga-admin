@@ -150,7 +150,7 @@ export function AdminLayout({
     history.replaceState(null, "", location.pathname);
   }
   const id = route?.[0] ?? "";
-  if (!allowed(id, can))
+  if (route && !allowed(id, can))
     return (
       <Auth
         notice=""

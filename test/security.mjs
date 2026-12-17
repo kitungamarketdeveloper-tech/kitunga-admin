@@ -10,7 +10,10 @@ test("Audit et sécurité", async (t) => {
   t.after(() => vite.close());
   const load = (name) => vite.ssrLoadModule("/src/" + name + ".ts");
   const { allowed, resolveRoute } = await load("app/navigation/routes");
-  const { revokeMode } = await load("features/security/model/types");
+  const { revokeMode, validRevocationReason } = await load("features/security/model/types");
+  assert.equal(validRevocationReason("   "),false);
+  assert.equal(validRevocationReason("  Motif valide  "),true);
+  assert.equal(validRevocationReason("a".repeat(501)),false);
   const { filters, actor, target, reason, stamp } = await load(
     "features/security/model/audit",
   );
