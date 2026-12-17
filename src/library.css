@@ -1,0 +1,93 @@
+.console nav,
+.filters,
+.bind,
+.gallery span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.library .add {
+  background: var(--green);
+  color: white;
+  padding: 11px 16px;
+}
+.filters label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filters input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--green);
+}
+.library select {
+  padding: 10px;
+  max-width: 100%;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
+  gap: 16px;
+}
+.gallery button {
+  border: 1px solid var(--border);
+  background: white;
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  padding: 11px;
+  gap: 5px;
+}
+.gallery button:hover,
+.gallery button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: #edf8f0;
+}
+.gallery img,
+.bind img {
+  background: #f4f5f3;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+.gallery small {
+  color: #50635a;
+}
+.library .bind {
+  margin: 14px 0;
+  gap: 20px;
+}
+.bind img {
+  width: 120px;
+  margin: 0;
+}
+.bind div {
+  flex: 1;
+  min-width: min(210px, 100%);
+}
+.bind select,
+.bind input,
+.bind b,
+.bind small {
+  display: block;
+  margin-bottom: 10px;
+}
+.bind p {
+  margin: 6px 0;
+}
+.empty {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.empty svg {
+  width: 36px;
+  height: 36px;
+  color: var(--green);
+}

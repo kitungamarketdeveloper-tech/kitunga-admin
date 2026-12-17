@@ -1,3 +1,5 @@
+import { Library } from "./Library";
+import { Images } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
   Check,
@@ -160,6 +162,7 @@ export function Console({
   const can = (p: string) => user.superAdmin || user.permissions.includes(p);
   const rights = can("users.read"),
     sessions = can("security.read") && can("sessions.read");
+  const [library, openLibrary] = useState(!rights && !sessions);
   const [matrix, select] = useState(rights),
     [page, turn] = useState(1),
     [status, filter] = useState(""),
@@ -177,7 +180,7 @@ export function Console({
       "&limit=20" +
       (status ? "&status=" + status : "");
   const key = route + ":" + tick,
-    enabled = matrix ? rights : sessions;
+    enabled = !library && (matrix ? rights : sessions);
   useEffect(() => {
     let live = true;
     if (enabled)
@@ -219,22 +222,39 @@ export function Console({
         </button>
       </header>
       <article>
-        <small>AUDIT ET SÉCURITÉ</small>
         <nav>
           {rights && (
-            <button aria-pressed={matrix} onClick={() => select(true)}>
+            <button
+              aria-pressed={!library && matrix}
+              onClick={() => {
+                select(true);
+                openLibrary(false);
+              }}
+            >
               <Users />
               Rôles et accès
             </button>
           )}
           {sessions && (
-            <button aria-pressed={!matrix} onClick={() => select(false)}>
+            <button
+              aria-pressed={!library && !matrix}
+              onClick={() => {
+                select(false);
+                openLibrary(false);
+              }}
+            >
               <ShieldCheck />
               Sessions
             </button>
           )}
+          <button aria-pressed={library} onClick={() => openLibrary(true)}>
+            <Images />
+            Médiathèque
+          </button>
         </nav>
-        {!enabled ? (
+        {library ? (
+          <Library can={can} exit={exit} />
+        ) : !enabled ? (
           <h2>Vous n’avez pas accès à ces registres.</h2>
         ) : (
           <>

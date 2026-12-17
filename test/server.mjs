@@ -26,6 +26,21 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       res.writeHead(401);
       return res.end();
     }
+    if (path === "/media") {
+      const bytes = [];
+      req.on("data", (chunk) => bytes.push(chunk));
+      req.on("end", () =>
+        res.end(
+          JSON.stringify({
+            multipart: req.headers["content-type"].startsWith(
+              "multipart/form-data;",
+            ),
+            file: Buffer.concat(bytes).includes(Buffer.from([0, 255, 33, 214])),
+          }),
+        ),
+      );
+      return;
+    }
     if (path.includes("sessions")) {
       res.writeHead(403);
       return res.end();
@@ -78,6 +93,23 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  const data = new FormData();
+  data.append("purpose", "CATEGORY");
+  data.append(
+    "file",
+    new Blob([Uint8Array.from([0, 255, 33, 214])], { type: "image/png" }),
+    "image.png",
+  );
+  const response = await fetch("http://127.0.0.1:18139/api/media", {
+    headers: { cookie, "X-Kitunga": "admin" },
+    body: data,
+    method: "POST",
+  });
+  assert.deepEqual(await response.json(), { multipart: true, file: true });
+  assert.equal((await request("media/library")).status, 200);
+  assert.equal((await request("media", "POST")).status, 415);
+  assert.equal((await request("media/library", "DELETE")).status, 404);
+  assert.equal((await request("admin/kyc")).status, 404);
   assert.equal((await request("admin/security/sessions")).status, 403);
   assert.equal((await request("auth/admin/logout", "POST")).status, 204);
   assert.equal((await request("auth/admin/me")).status, 401);

@@ -1,6 +1,6 @@
 # Kitunga Market · Administration
 
-Version 0.1.0-alpha.1. Client React et TypeScript pour le backend Kitunga alpha.50. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. Le pictogramme végétal Lucide est provisoire.
+Version 0.1.0-alpha.2. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. Le pictogramme végétal Lucide est provisoire.
 
 ## Démarrage local
 
@@ -31,3 +31,9 @@ Utiliser le Dockerfile, le port interne 8080 et un domaine HTTPS. Renseigner API
 Le serveur Node conserve les jetons en mémoire et donne au navigateur un identifiant opaque HttpOnly et SameSite Strict. Session de huit heures maximum. Une seule instance est prise en charge. Un redémarrage demande une reconnexion. La déconnexion locale supprime la session du serveur même si l’API distante est indisponible.
 
 Avant mise en production, valider les parcours sur le backend réel, le relais des adresses IP via des proxys de confiance et les limites de tentatives. Actuellement le backend voit l’adresse du serveur intermédiaire. Prévoir un stockage partagé avec rotation atomique avant de multiplier les instances.
+
+## Médiathèque
+
+Utiliser le backend 0.3.0-alpha.51 ou ultérieur. Dans Médiathèque, choisir un usage avant l’import, puis une vignette et sa destination. Les catégories et bannières nécessitent catalog.manage et les logos payment.operators.manage. Sans catalog.read, seules les catégories visibles publiquement sont proposées. Une nouvelle bannière reste inactive. Les photos de profil sont personnelles. La bibliothèque est limitée au compte connecté.
+
+Le serveur réutilise automatiquement les images identiques du même usage après conversion WebP. L’association d’une vignette existante transmet seulement sa référence et les paramètres de la destination. Les aperçus utilisent des liens HTTPS signés valables 60 secondes. Actualiser la galerie pour les renouveler. Prévoir une limite d’envoi supérieure à 5 Mio sur le proxy pour inclure l’enveloppe multipart.

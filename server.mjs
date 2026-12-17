@@ -26,21 +26,26 @@ const allowed = new Set([
   auth + "me",
   "/admin/security/access-matrix",
   "/admin/security/sessions",
+  "/media/library",
+  "/admin/catalog/categories",
+  "/catalog/categories",
+  "/admin/catalog/banners",
+  "/admin/payment/operators",
 ]);
 setInterval(() => {
   for (const [k, s] of sessions) if (s.until <= Date.now()) sessions.delete(k);
 }, 60000).unref();
-async function call(path, body, token, agent) {
+async function call(path, body, token, agent, method, type) {
   const r = await fetch(base + path, {
-    method: body ? "POST" : "GET",
+    method: method || (body ? "POST" : "GET"),
     body,
     headers: {
-      "Content-Type": "application/json",
+      "Content-Type": type || "application/json",
       "User-Agent": agent,
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     redirect: "error",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(type ? 24000 : 12000),
   });
   const raw = await r.text();
   return { status: r.status, data: r.ok && raw ? JSON.parse(raw) : null };
@@ -60,9 +65,26 @@ async function api(req, res, url) {
     return send(403);
   const path = url.pathname.slice(4),
     logout = path === auth + "logout",
-    post = open.has(path) || logout;
-  if ((!post && !allowed.has(path)) || req.method !== (post ? "POST" : "GET"))
-    return send(404);
+    upload = path === "/media",
+    post = open.has(path) || logout || upload;
+  const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
+    path,
+  );
+  const binding =
+    path === "/media/profile" ||
+    /^\/admin\/catalog\/(categories\/[a-f0-9-]{36}\/image|banners\/[a-f0-9-]{36})$/i.test(
+      path,
+    );
+  const method = post
+    ? "POST"
+    : operator
+      ? "PATCH"
+      : binding
+        ? "PUT"
+        : allowed.has(path)
+          ? "GET"
+          : null;
+  if (!method || method !== req.method) return send(404);
   const agent = req.headers["user-agent"] || "Kitunga Admin";
   const id = req.headers.cookie
     ?.split(/; */)
@@ -107,8 +129,34 @@ async function api(req, res, url) {
     sessions.delete(id);
     return send(logout ? 204 : 401);
   }
+  let payload = logout ? "{}" : undefined,
+    type;
+  if (upload || binding || operator) {
+    if (upload) {
+      type = req.headers["content-type"];
+      if (!type?.toLowerCase().startsWith("multipart/form-data;"))
+        return send(415);
+    }
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of req) {
+      length += chunk.length;
+      if (length > (upload ? 5 * 1024 * 1024 + 8192 : 4096)) return send(413);
+      chunks.push(chunk);
+    }
+    payload = Buffer.concat(chunks);
+    if (operator) {
+      try {
+        const { logoId } = JSON.parse(payload.toString());
+        if (typeof logoId !== "string") return send(400);
+        payload = JSON.stringify({ logoId });
+      } catch {
+        return send(400);
+      }
+    }
+  }
   const run = () =>
-    call(path + url.search, logout ? "{}" : undefined, s.accessToken, agent);
+    call(path + url.search, payload, s.accessToken, agent, method, type);
   const old = s.accessToken;
   let result = await run();
   if (result.status === 401) {
@@ -145,7 +193,7 @@ const types = {
 createServer(async (req, res) => {
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");

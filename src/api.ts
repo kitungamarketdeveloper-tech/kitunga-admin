@@ -4,12 +4,21 @@ export type Admin = {
   permissions: string[];
   superAdmin: boolean;
 };
-export async function api<T = void>(path: string, body?: object): Promise<T> {
+export async function api<T = void>(
+  path: string,
+  body?: object,
+  method?: string,
+): Promise<T> {
   const r = await fetch("/api/" + path, {
-    method: body ? "POST" : "GET",
-    headers: { "X-Kitunga": "admin", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(27000),
+    method: method || (body ? "POST" : "GET"),
+    headers: {
+      "X-Kitunga": "admin",
+      ...(body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
+    },
+    body: body instanceof FormData ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(40000),
   });
   if (!r.ok) throw r.status;
   return r.status === 204 ? (undefined as T) : await r.json();
