@@ -197,7 +197,8 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   assert.equal((await request("media/library")).status, 200);
   assert.equal((await request("media", "POST")).status, 415);
   assert.equal((await request("media/library", "DELETE")).status, 404);
-  assert.equal((await request("admin/kyc")).status, 404);
+  assert.equal((await request("admin/kyc")).status, 200);
+  assert.equal((await request("admin/kyc/invalid")).status, 404);
   assert.equal((await request("admin/security/sessions")).status, 403);
   assert.equal((await request("auth/admin/logout", "POST")).status, 204);
   assert.equal((await request("auth/admin/me")).status, 401);

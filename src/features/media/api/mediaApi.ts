@@ -34,7 +34,7 @@ function bannerTargets(rows: Banner[]): Target[] {
 }
 
 export const mediaApi = baseApi
-  .enhanceEndpoints({ addTagTypes: ["Library", "Destinations"] })
+  .enhanceEndpoints({ addTagTypes: ["Library", "Destinations", "LiveCatalog"] })
   .injectEndpoints({
     endpoints: (build) => ({
       library: build.query<Asset[], void>({
@@ -80,7 +80,7 @@ export const mediaApi = baseApi
       >({
         query: (args) => args,
         invalidatesTags: (_, error) =>
-          error ? [] : ["Library", "Destinations"],
+          error ? [] : ["Library", "Destinations", "LiveCatalog"],
       }),
     }),
   });
