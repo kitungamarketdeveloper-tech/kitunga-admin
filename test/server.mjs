@@ -54,6 +54,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       req.on("end", () => res.end(data));
       return;
     }
+    if (path.startsWith("/admin/orders") || path.startsWith("/admin/escrow/orders/")) return res.end(JSON.stringify({ path }));
     if (path.startsWith("/dashboard?")) return res.end(JSON.stringify({ path }));
     if (path.startsWith("/admin/audit"))
       return res.end(JSON.stringify({ path }));
@@ -109,6 +110,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for (const path of ["admin/orders?page=2&limit=20", "admin/orders/" + uid, "admin/escrow/orders/" + uid]) {
+    assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
+    assert.equal((await request(path, "POST")).status, 404);
+  }
+  assert.equal((await request("admin/orders/not-a-uuid")).status, 404);
   assert.deepEqual(await (await request("dashboard?days=30")).json(), { path: "/dashboard?days=30" });
   assert.equal((await request("dashboard", "POST")).status, 404);
   const data = new FormData();

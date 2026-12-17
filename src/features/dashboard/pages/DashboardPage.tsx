@@ -11,7 +11,7 @@ import "../dashboard.css";
 
 const rules = [
   ["Affectations Rider", "Exclusivement par administrateur", Package],
-  ["Incidents OTP", "4 tentatives puis blocage", ShieldCheck],
+  ["Incidents OTP", "5 échecs puis blocage", ShieldCheck],
   ["Fonds en séquestre", "Aucune libération sans autorisation", Files],
 ] as const;
 

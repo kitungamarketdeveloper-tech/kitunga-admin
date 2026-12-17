@@ -106,7 +106,7 @@ export function section(id: string) {
 }
 
 export function orderReference(hash: string) {
-  return /^#\/commandes\/(KT\d{5,})(?:\?from=accueil)?$/.exec(hash)?.[1];
+  return /^#\/commandes\/(KTC?\d{5,})(?:\?from=accueil)?$/.exec(hash)?.[1];
 }
 
 export function missionReference(hash: string) {

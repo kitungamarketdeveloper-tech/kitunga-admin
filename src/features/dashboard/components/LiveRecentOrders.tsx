@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Card } from "../../../shared/ui/card";
+import { Button } from "../../../shared/ui/button";
 import { Input } from "../../../shared/ui/input";
 import { DataTable } from "../../../shared/ui/data-table";
 import { formatAmount, type RecentOrder } from "../model/snapshot";
@@ -21,6 +22,7 @@ const columns: ColumnDef<RecentOrder>[] = [
     const status = row.original.delivery;
     return status === null ? "—" : deliveryLabels[status] ?? status;
   } },
+  { header: "Actions", id: "actions", cell: ({ row }) => <Button variant="ghost" asChild><a data-order={row.original.reference} href={"#/commandes/" + row.original.reference + "?from=accueil"}>Voir détail</a></Button> },
 ];
 export function LiveRecentOrders({ orders }: { orders: RecentOrder[] }) {
   const [query, setQuery] = useState("");

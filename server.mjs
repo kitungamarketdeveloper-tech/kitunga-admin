@@ -25,6 +25,7 @@ const open = new Set(
 const allowed = new Set([
   auth + "me",
   "/dashboard",
+  "/admin/orders",
   "/admin/audit",
   "/admin/security/access-matrix",
   "/admin/security/sessions",
@@ -68,6 +69,8 @@ async function api(req, res, url) {
   const uuid = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
   const path = url.pathname.slice(4),
     auditDetail = new RegExp("^/admin/audit/" + uuid + "$", "i").test(path),
+    checkoutDetail = new RegExp("^/admin/orders/" + uuid + "$", "i").test(path),
+    orderEscrow = new RegExp("^/admin/escrow/orders/" + uuid + "$", "i").test(path),
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -92,7 +95,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding
         ? "PUT"
-        : allowed.has(path) || auditDetail
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);

@@ -244,6 +244,7 @@ export function AdminLayout({
               <OrderDetailsPage
                 reference={reference}
                 canAudit={can("audit.read")}
+                canEscrow={can("escrow.read")}
                 canMissions={can("missions.read")}
                 backTo={disputeOrigin.slice(2)}
               />
@@ -309,6 +310,7 @@ export function AdminLayout({
               <OrderDetailsPage
                 reference={reference}
                 canAudit={can("audit.read")}
+                canEscrow={can("escrow.read")}
                 canMissions={can("missions.read")}
                 backTo={source}
               />
