@@ -64,6 +64,7 @@ const allowed = new Set([
   "/admin/users/access-catalog",
   "/admin/missions",
   "/admin/tracking/fleet",
+  "/admin/tracking/fleet/summary",
   "/admin/tracking/map/config",
   "/admin/missions/ready-orders",
   "/admin/mission-incidents",
@@ -242,7 +243,7 @@ async function api(req, res, url) {
     if (result.status !== 200) return send(result.status);
     return mayReadMaps(result.data) ? send(200, mapsConfig) : send(403);
   }
-  if (missionRoute && url.search) return send(400);
+  if ((missionRoute || path === "/admin/tracking/fleet/summary") && url.search) return send(400);
   if (missionHistory) {
     const keys = [...url.searchParams.keys()];
     if (keys.some(key => !["limit", "before"].includes(key)) || new Set(keys).size !== keys.length) return send(400);

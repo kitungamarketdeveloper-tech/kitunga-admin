@@ -1,9 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../../../shared/ui/card";
 import type { fleetDiagnostics } from "../model/diagnostics";
 
-export function FleetDiagnostics({ data }: { data: ReturnType<typeof fleetDiagnostics> }) {
+export function FleetDiagnostics({ data, global, asOf }: { data: ReturnType<typeof fleetDiagnostics>; global: boolean; asOf?: string }) {
   const metrics = [
-    { label: "Courses dans la vue", value: data.total },
+    { label: global ? "Toutes les courses actives" : "Courses dans la vue", value: data.total },
     { label: "GPS actifs", value: data.live },
     { label: "Signaux périmés", value: data.stale },
     { label: "Signaux indisponibles", value: data.missing },
@@ -11,6 +11,10 @@ export function FleetDiagnostics({ data }: { data: ReturnType<typeof fleetDiagno
   ];
   return (
     <section className="grid gap-3" aria-label="Indicateurs de supervision">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <strong>{global ? "Synthèse globale de la flotte" : "Synthèse locale — couverture limitée"}</strong>
+        {asOf && <span className="text-muted-foreground">Au {new Date(asOf).toLocaleTimeString("fr-CD", { timeZone: "Africa/Kinshasa" })}</span>}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {metrics.map(metric => <Card key={metric.label} className="gap-2">
           <CardHeader><CardTitle>{metric.label}</CardTitle></CardHeader>
@@ -31,7 +35,7 @@ export function FleetDiagnostics({ data }: { data: ReturnType<typeof fleetDiagno
             </table>
             {!data.zones.length && <p className="p-2 text-sm">Aucune course dans la vue.</p>}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Indicateurs de la vue chargée, non des totaux de toute la flotte. Un signal indisponible ne prouve pas un incident.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{global ? "Toutes les missions non clôturées. La carte et le registre peuvent ne montrer qu’une partie des courses." : "Indicateurs de la vue chargée, non des totaux de toute la flotte."} Un signal indisponible ne prouve pas un incident.</p>
         </CardContent>
       </Card>
     </section>

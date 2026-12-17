@@ -1,0 +1,2 @@
+# Synthèse globale
+La synthèse REST /api/admin/tracking/fleet/summary est indépendante du flux SSE et de la pagination des courses. Lecture toutes les 30 s; masquer le résumé si erreur ou âge >= 60 s. En cas d'indisponibilité, afficher uniquement les agrégats de la vue courante, explicitement nommés locaux. Les totaux et sous-totaux sont validés avant affichage. Les filtres du registre et de la carte restent locaux. Le backend doit être déployé avant activation de cette version; une version ancienne de l'API entraîne le repli local.
