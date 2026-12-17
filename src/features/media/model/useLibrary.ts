@@ -41,7 +41,7 @@ export function useLibrary({ can }: { can: (p: string) => boolean }) {
   const queryError =
     library.error || (id && kind !== "PROFILE" && destinations.error);
   const error = operationError || (queryError ? message(queryError) : "");
-  const input = useRef<HTMLInputElement>(null);
+  const uploadLock = useRef(false);
   const selected = items?.find((x) => x.id === id && x.purpose === kind);
   const target = options?.find((x) => x.id === dest);
   const rows = items?.filter((x) => x.purpose === kind && (!unused || !x.uses));
@@ -66,9 +66,10 @@ export function useLibrary({ can }: { can: (p: string) => boolean }) {
     select("");
   }
   async function upload(file: File) {
+    if(uploadLock.current)return false;
     reset();
-    if (file.size > limit * 1024 * 1024)
-      return fail("La taille maximale est de " + limit + " Mio.");
+    if (file.size > limit * 1024 * 1024){fail("La taille maximale est de " + limit + " Mio.");return false;}
+    uploadLock.current=true;
     const body = new FormData();
     body.append("purpose", kind);
     body.append("file", file);
@@ -82,9 +83,10 @@ export function useLibrary({ can }: { can: (p: string) => boolean }) {
       );
       filter(false);
       select(result.id);
+      return true;
     } catch (e) {
-      report(e);
-    }
+      report(e);return false;
+    } finally {uploadLock.current=false;}
   }
   async function bind() {
     if (!selected) return;
@@ -129,7 +131,6 @@ export function useLibrary({ can }: { can: (p: string) => boolean }) {
     busy,
     reset,
     refetch: library.refetch,
-    input,
     upload,
     kind,
     choose,

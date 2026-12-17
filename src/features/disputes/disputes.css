@@ -176,4 +176,3 @@
 .live-dispute-stack{display:grid;gap:16px;overflow-wrap:anywhere;}
 .live-dispute-stack textarea{margin:10px 0;}
 .live-dispute-stack dl{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:8px;}
-.live-dispute-drawer[data-slot]{top:0!important;left:auto!important;right:0!important;transform:none!important;translate:none!important;height:100dvh;max-height:100dvh;width:min(100vw,520px);border-radius:0;}

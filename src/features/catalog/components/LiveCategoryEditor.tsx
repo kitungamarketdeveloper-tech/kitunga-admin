@@ -3,7 +3,7 @@ import {Button} from "../../../shared/ui/button";
 import {Input} from "../../../shared/ui/input";
 import {NativeSelect} from "../../../shared/ui/native-select";
 import {Textarea} from "../../../shared/ui/textarea";
-import {Dialog,DialogContent,DialogTitle,DialogDescription} from "../../../shared/ui/dialog";
+import {Drawer} from "../../../shared/ui/drawer";
 import {catalogApi} from "../api/catalogApi";
 import {validCategory,validCode,type Category,type CategoryInput,type Unit} from "../model/live";
 import type {Picker} from "../model/catalog";
@@ -27,9 +27,7 @@ export function LiveCategoryEditor({initial,categories,units,ImagePicker,close}:
   }catch{setNotice(target?"Enregistrement partiel possible. Vérifiez les données ; l’image peut être réessayée sans recréer la catégorie.":"Création non confirmée. Vérifiez le registre avant de réessayer.");}
   finally{lock.current=false;setBusy(false);}
  }
- return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><DialogContent className="cat-dialog live-category-drawer">
-  <DialogTitle>{id?"Modifier la catégorie":"Nouvelle catégorie"}</DialogTitle>
-  <DialogDescription>Deux niveaux maximum. Les unités utilisées par un produit ou tarif ne peuvent pas être retirées.</DialogDescription>
+ return <Drawer title={id?"Modifier la catégorie":"Nouvelle catégorie"} description="Deux niveaux maximum. Les unités utilisées par un produit ou tarif ne peuvent pas être retirées." busy={busy} close={close} className="cat-dialog">
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <label>Code <Input value={code} disabled={!!id||busy} maxLength={40} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
    <label>Nom <Input value={input.name} disabled={busy} maxLength={100} onChange={e=>setInput({...input,name:e.target.value})}/></label>
@@ -41,5 +39,5 @@ export function LiveCategoryEditor({initial,categories,units,ImagePicker,close}:
    {notice&&<p role="alert">{notice}</p>}
    <div className="cat-actions"><Button type="button" disabled={busy} onClick={close}>Annuler</Button><Button type="submit" disabled={busy||!validCategory(input,units)||(!id&&!validCode(code))}>{busy?"Enregistrement…":"Enregistrer"}</Button></div>
   </form>
- </DialogContent></Dialog>;
+ </Drawer>;
 }
