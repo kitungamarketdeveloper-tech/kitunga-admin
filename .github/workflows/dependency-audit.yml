@@ -1,0 +1,36 @@
+name: Dependency security audit
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: admin-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Audit the committed lockfiles without installing or executing package scripts.
+      - name: Frontend runtime dependencies (high and critical)
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
+      - name: Frontend complete dependency tree (critical)
+        if: always()
+        run: npm audit --package-lock-only --audit-level=critical
+      - name: BFF runtime dependencies (high and critical)
+        if: always()
+        working-directory: server
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
+      - name: BFF complete dependency tree (critical)
+        if: always()
+        working-directory: server
+        run: npm audit --package-lock-only --audit-level=critical
