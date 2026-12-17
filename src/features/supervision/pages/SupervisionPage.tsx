@@ -63,7 +63,7 @@ export function SupervisionPage() {
             </label>
             {fleet.status !== "live" && <Button onClick={fleet.refresh} disabled={fleet.refreshing}>Actualiser</Button>}
           </div>
-          {fleet.data ? <FleetRegister items={filtered} now={fleet.now} /> : <p role="status">Aucune donnée récente disponible.</p>}
+          {fleet.data ? <FleetRegister items={filtered} now={fleet.now} onSelect={setSelectedId} /> : <p role="status">Aucune donnée récente disponible.</p>}
           {fleet.mode === "register" && <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={!fleet.after} onClick={() => { fleet.setAfter(undefined); setZone(""); }}>Première page</Button>
             <Button disabled={!fleet.data?.nextAfter || fleet.refreshing} onClick={() => { fleet.setAfter(fleet.data?.nextAfter ?? undefined); setZone(""); }}>Page suivante</Button>

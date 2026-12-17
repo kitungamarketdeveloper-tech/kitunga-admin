@@ -18,6 +18,8 @@ export function FleetMap({ items, now, maxZoom, selectedId, onSelect }: Props) {
   const [error, setError] = useState(false);
   const [generation, retry] = useState(0);
   const fitted = useRef(false);
+  const applied = useRef<string | null>(null);
+  const centered = useRef<string | null>(null);
   const features = useMemo(() => fleetFeatures(items, now), [items, now]);
 
   useEffect(() => { selection.current = onSelect; }, [onSelect]);
@@ -29,6 +31,8 @@ export function FleetMap({ items, now, maxZoom, selectedId, onSelect }: Props) {
     setReady(false);
     setError(false);
     fitted.current = false;
+    applied.current = null;
+    centered.current = null;
     try {
       map = new LibreMap({
         container: container.current,
@@ -104,7 +108,18 @@ export function FleetMap({ items, now, maxZoom, selectedId, onSelect }: Props) {
     if (!map || !ready) return;
     const source = map.getSource<GeoJSONSource>(FLEET_SOURCE);
     if (!source) return;
-    void source.setData(features);
+    const key = JSON.stringify(features);
+    if (applied.current === key) return;
+    applied.current = key;
+    try {
+      void Promise.resolve(source.setData(features)).catch(() => {
+        if (instance.current === map && applied.current === key) { applied.current = null; setError(true); }
+      });
+    } catch {
+      applied.current = null;
+      setError(true);
+      return;
+    }
     if (!fitted.current && features.features.length) {
       fitted.current = true;
       const bounds = new LngLatBounds();
@@ -119,13 +134,14 @@ export function FleetMap({ items, now, maxZoom, selectedId, onSelect }: Props) {
   useEffect(() => {
     const map = instance.current;
     if (!map || !ready) return;
+    if (!selectedId) { centered.current = null; return; }
+    if (centered.current === selectedId) return;
     const selected = features.features.find(feature => feature.id === selectedId);
     if (!selected) return;
+    centered.current = selectedId;
     const [longitude, latitude] = selected.geometry.coordinates;
     map.jumpTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), Math.min(maxZoom, 15)) });
-  // Follow an explicit selection, not every GPS update.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, ready, maxZoom]);
+  }, [selectedId, ready, maxZoom, features]);
 
   return (
     <section className="grid gap-2" aria-label="Cartographie des courses">

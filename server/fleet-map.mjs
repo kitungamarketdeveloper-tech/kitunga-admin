@@ -73,6 +73,7 @@ export function createFleetMap({ rawBase, sessions, cookieName, authenticate, re
   const base = tileBase(rawBase);
   const grants = new WeakMap();
   const pending = new WeakMap();
+  const windows = new WeakMap();
   let total = 0;
 
   return async function mapRequest(request, response, url) {
@@ -101,6 +102,14 @@ export function createFleetMap({ rawBase, sessions, cookieName, authenticate, re
     if (!tile || !base) return reply(response, 404);
     if ((grants.get(session) ?? 0) <= Date.now()) return reply(response, 403);
     if (total >= MAX_PENDING || (pending.get(session) ?? 0) >= MAX_PER_SESSION) return reply(response, 429);
+    const now = Date.now();
+    let window = windows.get(session);
+    if (!window || now - window.start >= 60_000) {
+      window = { start: now, count: 0 };
+      windows.set(session, window);
+    }
+    if (window.count >= 300) return reply(response, 429);
+    window.count++;
     total++;
     pending.set(session, (pending.get(session) ?? 0) + 1);
     const abort = new AbortController();
