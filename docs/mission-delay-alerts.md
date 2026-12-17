@@ -1,0 +1,2 @@
+# Délais opérationnels
+PICKUP_DELAY et DELIVERY_DELAY rejoignent les alertes existantes. Lecture : alerts.read + missions.read, prise en charge : alerts.acknowledge. Aucune permission GPS supplémentaire car ces signaux reposent sur les événements métier. Le détail affiche l'échéance enregistrée et un lien direct vers la mission. Les objectifs internes sont configurés côté backend; ils ne sont pas des garanties de livraison contractuelles. Le frontend doit être déployé avant l'activation des nouvelles sources backend.
