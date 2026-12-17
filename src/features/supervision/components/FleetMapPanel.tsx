@@ -9,6 +9,7 @@ import { historySegments } from "../model/history";
 import { MissionHistoryControls } from "./MissionHistoryControls";
 import { decodePolyline } from "../model/route";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../shared/ui/card";
+import { MissionDiagnostics } from "./MissionDiagnostics";
 import { MissionRouteControls } from "./MissionRouteControls";
 
 const MapView = lazy(() => import("./GoogleFleetMap").then(module => ({ default: module.GoogleFleetMap })));
@@ -42,6 +43,7 @@ export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
             "Google Maps non configuré. Le registre reste disponible."}</p>}
         {selected && <>
           <MissionRouteControls mission={selected} state={route} onClose={() => onSelect(null)} />
+          <MissionDiagnostics mission={selected} route={route.route} history={historyItems} now={now} />
           <MissionHistoryControls state={history} />
           <HistoryReplayControls replay={replay} />
         </>}
