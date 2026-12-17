@@ -1,0 +1,26 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../../shared/ui";
+@font-face {
+  font-family: EverydaySans;
+  src: url("../../assets/EverydaySans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --title: EverydaySans, "Inter Variable", sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.brand {
+  font-family: var(--title);
+  font-weight: 700;
+}
+.brand small {
+  font-family: "Inter Variable", sans-serif;
+}

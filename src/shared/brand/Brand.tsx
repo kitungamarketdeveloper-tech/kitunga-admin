@@ -1,4 +1,4 @@
-import logo from "./assets/kitunga_market.svg";
+import logo from "../../assets/kitunga_market.svg";
 export function Brand() {
   return (
     <div className="brand">

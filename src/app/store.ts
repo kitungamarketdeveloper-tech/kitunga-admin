@@ -1,21 +1,25 @@
-import { configureStore, createListenerMiddleware } from "@reduxjs/toolkit";
+import {
+  configureStore,
+  createListenerMiddleware,
+  isAnyOf,
+} from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
-import { session, endSession } from "./session";
-import { adminApi } from "./api";
+import { session, endSession, expireSession } from "../shared/session/session";
+import { baseApi } from "../shared/api/baseApi";
 const listener = createListenerMiddleware();
 listener.startListening({
-  actionCreator: endSession,
+  matcher: isAnyOf(endSession, expireSession),
   effect: (_, api) => {
-    api.dispatch(adminApi.util.resetApiState());
+    api.dispatch(baseApi.util.resetApiState());
   },
 });
 export const store = configureStore({
   reducer: {
     session: session.reducer,
-    [adminApi.reducerPath]: adminApi.reducer,
+    [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefault) =>
-    getDefault().prepend(listener.middleware).concat(adminApi.middleware),
+    getDefault().prepend(listener.middleware).concat(baseApi.middleware),
   // Authentication mutations contain short-lived secrets in their arguments.
   devTools: false,
 });

@@ -9,10 +9,13 @@ test("RTK Query mutualise les lectures et purge les données à la déconnexion"
     optimizeDeps: { noDiscovery: true },
   });
   t.after(() => vite.close());
-  const { store } = await vite.ssrLoadModule("/src/store.ts");
-  const { adminApi } = await vite.ssrLoadModule("/src/api.ts");
-  const { endSession, checkSession } =
-    await vite.ssrLoadModule("/src/session.ts");
+  const { store } = await vite.ssrLoadModule("/src/app/store.ts");
+  const { authApi } = await vite.ssrLoadModule(
+    "/src/features/auth/api/authApi.ts",
+  );
+  const { endSession, checkSession, expireSession } = await vite.ssrLoadModule(
+    "/src/shared/session/session.ts",
+  );
   let account = "first",
     requests = 0;
   const NativeRequest = globalThis.Request;
@@ -35,16 +38,16 @@ test("RTK Query mutualise les lectures et purge les données à la déconnexion"
   };
   t.after(() => {
     globalThis.Request = NativeRequest;
-    store.dispatch(adminApi.util.resetApiState());
+    store.dispatch(authApi.util.resetApiState());
   });
-  const read = () => store.dispatch(adminApi.endpoints.me.initiate()).unwrap();
+  const read = () => store.dispatch(authApi.endpoints.me.initiate()).unwrap();
   const [first, second] = await Promise.all([read(), read()]);
   assert.equal(first.firstName, "first");
   assert.deepEqual(first, second);
   assert.equal(requests, 1);
   const challenge = await store
     .dispatch(
-      adminApi.endpoints.authenticate.initiate(
+      authApi.endpoints.authenticate.initiate(
         { path: "login", body: { password: "private-password" } },
         { track: false },
       ),
@@ -56,9 +59,12 @@ test("RTK Query mutualise les lectures et purge les données à la déconnexion"
     /private-password|private-ticket/,
   );
   store.dispatch(endSession("Fin"));
-  assert.deepEqual(store.getState().adminApi.queries, {});
+  assert.deepEqual(store.getState()[authApi.reducerPath].queries, {});
   assert.equal(store.getState().session.signedOut, true);
   store.dispatch(checkSession());
   account = "second";
   assert.equal((await read()).firstName, "second");
+  store.dispatch(expireSession());
+  assert.equal(store.getState().session.expired, true);
+  assert.deepEqual(store.getState()[authApi.reducerPath].queries, {});
 });
