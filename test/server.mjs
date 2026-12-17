@@ -34,6 +34,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     }
     if (path === "/auth/admin/me") return res.end(JSON.stringify({role:"ADMIN",permissions:mapPermissions,superAdmin:false}));
     if (path === "/admin/missions/"+uid+"/route") routeCalls++;
+    if (path === "/admin/tracking/fleet/summary" && req.method === "GET") return res.end(JSON.stringify({path}));
     if (path === "/media") {
       const bytes = [];
       req.on("data", (chunk) => bytes.push(chunk));
