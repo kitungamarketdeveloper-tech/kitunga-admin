@@ -7,7 +7,7 @@ import { Card } from "../../../shared/ui/card";
 import { DataTable } from "../../../shared/ui/data-table";
 import { Pagination } from "../../../shared/ui/pagination";
 import { FinanceMetrics } from "../../../shared/ui/finance-metrics";
-import { today } from "../../../shared/orders/orders";
+import { today } from "../../../shared/date/kinshasa";
 import { message } from "../../../shared/api/errors";
 import {
   actor,

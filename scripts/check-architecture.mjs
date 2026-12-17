@@ -22,6 +22,10 @@ for (const file of files) {
   )
     fail(file, "placer le fichier dans app, assets, features ou shared");
   if (!sources.has(file)) continue;
+  if (/(^|\/)(demo|demoDetail|mock|fixtures?)(\/|\.[cm]?tsx?$)/i.test(file))
+    fail(file, "données de démonstration interdites dans src");
+  if (/^shared\/(accounts|disputes|orders|rider-pay)\//.test(file))
+    fail(file, "ancien domaine simulé interdit dans shared");
   if (
     layer === "features" &&
     (!domain || !existsSync("src/features/" + domain + "/index.ts"))
@@ -76,6 +80,8 @@ for (const file of files) {
       target + "/index.tsx",
     ].find((t) => sources.has(t));
     if (resolved) edges.add(resolved);
+    else if (!/\.(css|svg|woff2|png|jpg|jpeg|webp)$/.test(target))
+      fail(file, "import interne introuvable " + spec);
   }
   function visit(node) {
     if (

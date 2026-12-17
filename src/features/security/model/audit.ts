@@ -1,4 +1,4 @@
-import { daysBefore } from "../../../shared/orders/orders";
+import { daysBefore } from "../../../shared/date/kinshasa";
 export const categories = {
   APPROVAL: "Approbations",
   REQUEST: "Infos demandées",

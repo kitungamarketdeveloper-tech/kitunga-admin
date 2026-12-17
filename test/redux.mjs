@@ -16,6 +16,7 @@ test("RTK Query mutualise les lectures et purge les données à la déconnexion"
   const { endSession, checkSession, expireSession } = await vite.ssrLoadModule(
     "/src/shared/session/session.ts",
   );
+  assert.deepEqual(Object.keys(store.getState()).sort(), ["adminApi","session"]);
   let account = "first",
     requests = 0;
   const NativeRequest = globalThis.Request;

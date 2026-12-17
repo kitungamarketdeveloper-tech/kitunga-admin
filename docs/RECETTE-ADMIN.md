@@ -24,3 +24,6 @@ npm run check:staging
 unset KITUNGA_STAGING_COOKIE
 ```
 Le cookie doit être au format `__Host-kitunga=<valeur>` (HTTPS) ou `kitunga=<valeur>` (local). Le script ne journalise ni cookie ni contenu des réponses. La validation sur un registre vide contrôle seulement l'enveloppe, pas les champs des lignes : prévoir des données fictives représentatives. L'origine doit être celle du backoffice, non celle de l'API NestJS. Ne pas utiliser en production.
+
+## Nettoyage des simulations
+Les anciens modèles et écrans de démonstration ont été supprimés de `src` et restent consultables dans l'historique Git. Les tests de ces simulations retirées sont remplacés par les tests des contrats actifs et des routes réelles. Redux ne conserve que la session et le cache RTK Query. Les liens fictifs anciens ne sont plus reconnus ; les références de commande KT/KTC et les UUID métier restent supportés.

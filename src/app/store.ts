@@ -1,6 +1,3 @@
-import { riderPay } from "../shared/rider-pay/policy";
-import { drafts } from "../shared/disputes/drafts";
-import { decisions } from "../shared/accounts/decisions";
 import {
   configureStore,
   createListenerMiddleware,
@@ -19,9 +16,6 @@ listener.startListening({
 export const store = configureStore({
   reducer: {
     session: session.reducer,
-    decisions: decisions.reducer,
-    disputeDrafts: drafts.reducer,
-    riderPay: riderPay.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefault) =>

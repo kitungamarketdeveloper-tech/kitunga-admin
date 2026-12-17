@@ -27,4 +27,9 @@ test("Navigation, liens directs et droits des registres", async (t) => {
   assert.equal(allowed("sessions", can), false);
   rights.add("security.read");
   assert.equal(allowed("sessions", can), true);
+  assert.equal(allowed("introuvable", can), false);
+  assert.equal(allowed("mes-sessions", () => false), true);
+  const uuid="01234567-abcd-4000-8000-123456789abc";
+  for(const [path,id] of [["catalogue/produits/"+uuid,"catalogue"],["utilisateurs/"+uuid,"utilisateurs"],["inscriptions/"+uuid,"inscriptions"],["commandes/KTC12345","commandes"],["missions/"+uuid,"missions"],["litiges/"+uuid,"litiges"],["transactions/paiements/"+uuid,"transactions"],["transactions/rapprochements","transactions"],["remunerations?mission="+uuid,"remunerations"],["remunerations/reglements","remunerations"],["alertes/historique","alertes"],["audit/"+uuid,"audit"]])assert.equal(resolveRoute("#/"+path)?.[0],id,path);
+  for(const p of ["alertes/AL-001","transactions/RT-2026-001","litiges/KT04818","remunerations/KT04819/controle"])assert.equal(resolveRoute("#/"+p),undefined,p);
 });

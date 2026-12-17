@@ -68,32 +68,32 @@ export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "roles") return can("users.read");
   if (id === "connexions") return can("security.read");
   if (id === "sessions") return can("security.read") && can("sessions.read");
-  return true;
+  return ["accueil","mediatheque","mes-sessions"].includes(id);
 }
 export function resolveRoute(hash: string) {
   if (/^#\/audit\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(hash))
     return routes.find(([id]) => id === "audit");
   if (
-    /^#\/alertes\/(historique|reseaux|journal(\?from=reseaux)?|AL-\d{3}(\/cloture|\?from=(reseaux|journal))?)$/.test(
+    /^#\/alertes\/(historique|reseaux|journal)$/.test(
       hash,
     )
   )
     return routes.find(([id]) => id === "alertes");
   if (
     /^#\/remunerations\?mission=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(hash) ||
-    /^#\/remunerations\/(politique|droits|reglements|soldes|KT\d{5,}(\/(controle|politique))?)$/.test(
+    /^#\/remunerations\/(politique|droits|reglements|soldes)$/.test(
       hash,
     )
   )
     return routes.find(([id]) => id === "remunerations");
   if (
     /^#\/transactions\/(paiements|decaissements|comptabilite)(\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i.test(hash) || /^#\/transactions\/regles$/.test(hash) ||
-    /^#\/transactions\/(rapprochements(\/(RT-\d{4}-\d{3}|RF-\d{5}))?|RT-\d{4}-\d{3}|RF-\d{5})$/.test(
+    /^#\/transactions\/(rapprochements)$/.test(
       hash,
     )
   )
     return routes.find(([id]) => id === "transactions");
-  if (/^#\/litiges(?:\?order=[a-f0-9-]{36}|\/(fonds|journal|KT[0-9]{5,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(\?from=fonds)?)$/i.test(hash))
+  if (/^#\/litiges(?:\?order=[a-f0-9-]{36}|\/(fonds|journal|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(\?from=fonds)?)$/i.test(hash))
     return routes.find(([id]) => id === "litiges");
   if (/^#\/catalogue\/(unites|produits(\/[a-zA-Z0-9-]+)?)$/.test(hash))
     return routes.find(([id]) => id === "catalogue");
