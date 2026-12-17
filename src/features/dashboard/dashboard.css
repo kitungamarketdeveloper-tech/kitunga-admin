@@ -489,3 +489,9 @@
 .recent td [data-slot="button"] {
   scroll-margin-top: calc(var(--bar) + 12px);
 }
+
+.metrics b.currency-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(15px, 1.5vw, 22px);
+}

@@ -24,6 +24,7 @@ const open = new Set(
 );
 const allowed = new Set([
   auth + "me",
+  "/dashboard",
   "/admin/audit",
   "/admin/security/access-matrix",
   "/admin/security/sessions",

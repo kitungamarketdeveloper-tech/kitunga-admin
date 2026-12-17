@@ -300,7 +300,7 @@ export function AdminLayout({
           <>
             <div hidden={!!reference}>
               {source === "accueil" ? (
-                <DashboardPage canRead={can("orders.read")} />
+                <DashboardPage canRead={["orders.read", "escrow.read", "missions.read", "disputes.read"].some(can)} />
               ) : (
                 <OrdersPage />
               )}

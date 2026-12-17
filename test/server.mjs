@@ -54,6 +54,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       req.on("end", () => res.end(data));
       return;
     }
+    if (path.startsWith("/dashboard?")) return res.end(JSON.stringify({ path }));
     if (path.startsWith("/admin/audit"))
       return res.end(JSON.stringify({ path }));
     if (path.includes("sessions")) {
@@ -108,6 +109,8 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  assert.deepEqual(await (await request("dashboard?days=30")).json(), { path: "/dashboard?days=30" });
+  assert.equal((await request("dashboard", "POST")).status, 404);
   const data = new FormData();
   data.append("purpose", "CATEGORY");
   data.append(

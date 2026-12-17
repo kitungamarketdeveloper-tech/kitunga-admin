@@ -41,11 +41,6 @@ export function Activity({
           <span>Aucune donnée à afficher pour cette période</span>
         </div>
       )}
-      {!total && (
-        <small>
-          Les métriques seront affichées après connexion aux services.
-        </small>
-      )}
     </Card>
   );
 }
