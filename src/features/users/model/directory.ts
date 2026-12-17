@@ -35,6 +35,6 @@ export function mayChangeRole(user: DirectoryUser, actorId: string, superAdmin: 
  return superAdmin && mayManage(user, actorId, superAdmin, hasPermission) && (user.role === "CUSTOMER" || user.role === "FARMER");
 }
 export function validReason(s: string) { return s.trim().length >= 5 && s.trim().length <= 500; }
-export const date = (s: string | null) => s ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Kinshasa" }).format(new Date(s)) : "—";
+export const date = (s: string | null) => s && Number.isFinite(Date.parse(s)) ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Kinshasa" }).format(new Date(s)) : "—";
 
 export type UserSession={id:string;createdAt:string|null;lastSeenAt:string|null;expiresAt:string;revokedAt:string|null;mfaVerifiedAt:string|null;originIp:string|null;userAgent:string|null;status:"ACTIVE"|"REVOKED"|"EXPIRED"};

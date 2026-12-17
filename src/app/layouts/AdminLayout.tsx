@@ -67,6 +67,7 @@ export function AdminLayout({
   const disputeOrigin =
     reference &&
     can("disputes.read") &&
+    can("orders.read") &&
     (prior === "#/litiges" ||
       prior === "#/litiges/fonds" ||
       prior === "#/litiges/" + reference ||
@@ -182,7 +183,7 @@ export function AdminLayout({
         open={open}
         toggle={() => toggle(!open)}
       />
-      <Sidebar active={id} open={open} close={() => toggle(false)} />
+      <Sidebar active={id} open={open} close={() => toggle(false)} can={can} />
       <main className="workspace" onClick={() => toggle(false)}>
         {["audit", "roles", "sessions", "mes-sessions", "connexions"].includes(id) ? (
           <Suspense fallback={<article>Chargement…</article>}>
@@ -309,7 +310,7 @@ export function AdminLayout({
           <>
             <div hidden={!!reference}>
               {source === "accueil" ? (
-                <DashboardPage canRead={["orders.read", "escrow.read", "missions.read", "disputes.read"].some(can)} />
+                <DashboardPage canOrders={can("orders.read")} canRead={["orders.read", "escrow.read", "missions.read", "disputes.read"].some(can)} />
               ) : (
                 <OrdersPage />
               )}

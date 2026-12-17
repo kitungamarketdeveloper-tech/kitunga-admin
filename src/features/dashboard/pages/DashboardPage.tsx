@@ -15,7 +15,7 @@ const rules = [
   ["Fonds en séquestre", "Aucune libération sans autorisation", Files],
 ] as const;
 
-export function DashboardPage({ canRead }: { canRead: boolean }) {
+export function DashboardPage({ canRead, canOrders }: { canRead: boolean; canOrders: boolean }) {
   const [days, period] = useState(7);
   const { currentData: data, isError, isFetching, refetch } =
     dashboardApi.useDashboardQuery(days, { skip: !canRead, refetchOnMountOrArgChange: true });
@@ -53,7 +53,7 @@ export function DashboardPage({ canRead }: { canRead: boolean }) {
                 ))}
               </Card>
             </div>
-            {data.recentOrders !== null && <LiveRecentOrders orders={data.recentOrders} />}
+            {data.recentOrders !== null && <LiveRecentOrders orders={data.recentOrders} canOrders={canOrders} />}
           </>
         }
       </div>

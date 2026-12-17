@@ -3,7 +3,7 @@ import { expireSession } from "../session/session";
 const request = fetchBaseQuery({
   baseUrl: "/api/",
   headers: { "X-Kitunga": "admin" },
-  timeout: 40000,
+  timeout: 100000,
   credentials: "same-origin",
 });
 export const baseApi = createApi({

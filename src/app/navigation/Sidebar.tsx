@@ -1,19 +1,21 @@
-import { groups, section } from "./routes";
+import { groups, section, allowed } from "./routes";
 export function Sidebar({
   active,
   open,
   close,
+  can,
 }: {
   active: string;
   open: boolean;
   close: () => void;
+  can: (p: string) => boolean;
 }) {
   return (
     <nav id="admin-nav" aria-label="Navigation principale" data-open={open}>
-      {groups.map((group) => (
+      {groups.filter(group => group.items.some(([id])=>allowed(id,can))).map((group) => (
         <div key={group.label}>
           <strong>{group.label}</strong>
-          {group.items.map(([id, label, Icon]) => (
+          {group.items.filter(([id])=>allowed(id,can)).map(([id, label, Icon]) => (
             <a
               key={id}
               href={"#/" + id}

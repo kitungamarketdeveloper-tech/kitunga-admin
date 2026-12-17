@@ -75,7 +75,7 @@ async function call(path, body, token, agent, method, type) {
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     redirect: "error",
-    signal: AbortSignal.timeout(type ? 24000 : 12000),
+    signal: AbortSignal.timeout(type ? 40000 : 30000),
   });
   const raw = await r.text();
   return { status: r.status, data: r.ok && raw ? JSON.parse(raw) : null };

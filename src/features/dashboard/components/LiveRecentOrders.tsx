@@ -24,7 +24,7 @@ const columns: ColumnDef<RecentOrder>[] = [
   } },
   { header: "Actions", id: "actions", cell: ({ row }) => <Button variant="ghost" asChild><a data-order={row.original.reference} href={"#/commandes/" + row.original.reference + "?from=accueil"}>Voir détail</a></Button> },
 ];
-export function LiveRecentOrders({ orders }: { orders: RecentOrder[] }) {
+export function LiveRecentOrders({ orders, canOrders }: { orders: RecentOrder[]; canOrders: boolean }) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase("fr").replace(/^#/, "");
   const rows = orders.filter(row => [row.reference, row.buyer ?? ""]
@@ -35,7 +35,7 @@ export function LiveRecentOrders({ orders }: { orders: RecentOrder[] }) {
         <div><h3>Commandes récentes</h3><small>10 dernières commandes payées sur la période, au maximum</small></div>
         <Input type="search" aria-label="Rechercher une commande récente" placeholder="Référence ou acheteur" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
-      <DataTable columns={columns} data={rows} caption="Commandes récentes"
+      <DataTable columns={canOrders ? columns : columns.filter(c => c.id !== "actions")} data={rows} caption="Commandes récentes"
         empty={<p>{query ? "Aucun résultat pour cette recherche." : "Aucune commande payée sur cette période."}</p>} />
     </Card>
   );
