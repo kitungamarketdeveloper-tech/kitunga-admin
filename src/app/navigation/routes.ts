@@ -53,6 +53,7 @@ export const routes = [
 ];
 export type Route = (typeof routes)[number];
 export function allowed(id: string, can: (key: string) => boolean) {
+  if (id === "inscriptions") return can("kyc.read");
   if (id === "utilisateurs") return can("users.read");
   if (id === "missions") return can("missions.read");
   if (id === "commandes") return can("orders.read");
@@ -61,6 +62,7 @@ export function allowed(id: string, can: (key: string) => boolean) {
   return true;
 }
 export function resolveRoute(hash: string) {
+  if (dossierId(hash)) return routes.find(([id]) => id === "inscriptions");
   if (profileId(hash)) return routes.find(([id]) => id === "utilisateurs");
   if (missionReference(hash)) return routes.find(([id]) => id === "missions");
   if (orderReference(hash)) return routes.find(([id]) => id === "commandes");
@@ -83,4 +85,8 @@ export function missionReference(hash: string) {
 
 export function profileId(hash: string) {
   return /^#\/utilisateurs\/([A-Za-z0-9-]+)$/.exec(hash)?.[1];
+}
+
+export function dossierId(hash: string) {
+  return /^#\/inscriptions\/([A-Za-z0-9-]+)$/.exec(hash)?.[1];
 }

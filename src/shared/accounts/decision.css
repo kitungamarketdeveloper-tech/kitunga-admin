@@ -1,0 +1,139 @@
+.decision-buttons,
+.decision-modal h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.decision-buttons button {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: normal;
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+}
+.decision-modal:is(.suspend, .reject) .decision-buttons button:last-child {
+  background: #b84040;
+}
+.decision-buttons button:hover {
+  filter: brightness(0.92);
+}
+.decision-modal {
+  position: fixed;
+  z-index: 51;
+  top: 50%;
+  left: 50%;
+  translate: none;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 24px 25px 16px;
+  width: min(546px, 94vw);
+  max-width: 94vw;
+  max-height: 92dvh;
+  overflow: auto;
+  display: block;
+  border: 0;
+  border-radius: 16px;
+  color: #18271e;
+}
+.decision-modal h2 {
+  font:
+    625 20px/1.25 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.25px;
+}
+.decision-modal svg {
+  background: #edf7ef;
+  padding: 12px;
+  width: 46px;
+  height: 46px;
+  color: var(--green);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.decision-modal p {
+  font-size: 13px;
+  margin: 12px 0 24px;
+}
+.decision-target {
+  padding: 10px 14px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #f7faf7;
+  font-weight: 600;
+  font-size: 13px;
+}
+.decision-target small {
+  font-size: 10px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.decision-modal label {
+  display: block;
+  font-size: 12px;
+  margin: 16px 0 10px;
+}
+.decision-modal textarea {
+  width: 100%;
+  height: 102px;
+  padding: 14px;
+  border: 1px solid #ccd7cf;
+  background: white;
+  border-radius: 10px;
+  font:
+    400 12px/1.5 "Inter Variable",
+    sans-serif;
+  resize: vertical;
+  display: block;
+}
+.decision-hint {
+  margin: 14px 0 16px;
+  background: #eaf7ee;
+  color: #175d36;
+  font-size: 11px;
+  padding: 14px;
+  border-radius: 9px;
+}
+.decision-modal:is(.suspend, .reject) .decision-hint,
+.decision-modal:is(.suspend, .reject) h2 svg {
+  background: #ffebeb;
+  color: #853030;
+}
+.decision-buttons button:first-child {
+  background: #f6f8f6;
+  color: #19271f;
+  border: 1px solid var(--border);
+}
+
+.decision-modal :focus-visible {
+  outline: 3px solid #5dbb8b;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .decision-modal {
+    padding: 18px;
+  }
+  .decision-modal textarea {
+    font-size: 16px;
+  }
+  .decision-modal h2 {
+    font-size: 18px;
+  }
+  .decision-buttons {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+}
+@media (min-width: 761px) {
+  .decision-buttons button {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .decision-buttons button:last-child {
+    flex-grow: 1.1;
+  }
+}

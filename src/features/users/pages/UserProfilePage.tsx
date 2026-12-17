@@ -1,3 +1,4 @@
+import { decisionLabels } from "../../../shared/accounts/decisions";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "../../../shared/ui/button";
 import { Card } from "../../../shared/ui/card";
@@ -68,6 +69,11 @@ export function UserProfilePage({
                   ? "La disponibilité, les missions affectées et la rémunération forfaitaire sont gérées dans leurs modules respectifs."
                   : "Les commandes et livraisons sont suivies dans leurs modules respectifs."}
             </p>
+            {merchant && can("kyc.read") && (
+              <a className="profile-link" href={"#/inscriptions/" + user.id}>
+                Voir le dossier
+              </a>
+            )}
             {permitted(user, "request", can) ? (
               <DecisionDialog user={user} kind="request" confirm={confirm} />
             ) : (
@@ -103,19 +109,20 @@ export function UserProfilePage({
             la date et de la décision.
           </small>
           {can("audit.read") &&
-            events.map((e) => (
-              <p key={e.kind}>
-                <strong>
-                  {e.kind === "request" ? "Demande de pièce" : "Suspension"} ·{" "}
-                  {e.actor} ·{" "}
-                  {new Date(e.at).toLocaleString("fr-FR", {
-                    timeZone: "Africa/Kinshasa",
-                  })}
-                </strong>
-                <br />
-                {e.reason}
-              </p>
-            ))}
+            events
+              .filter((e) => !e.documentId)
+              .map((e) => (
+                <p key={e.kind}>
+                  <strong>
+                    {decisionLabels[e.kind]} · {e.actor} ·{" "}
+                    {new Date(e.at).toLocaleString("fr-FR", {
+                      timeZone: "Africa/Kinshasa",
+                    })}
+                  </strong>
+                  <br />
+                  {e.reason}
+                </p>
+              ))}
         </div>
       </div>
     </div>

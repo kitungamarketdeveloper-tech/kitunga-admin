@@ -1,9 +1,17 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { endSession, expireSession } from "../session/session";
 
-export type DecisionKind = "suspend" | "request";
+export type DecisionKind = "suspend" | "request" | "approve" | "reject";
+export const decisionLabels = {
+  suspend: "Suspension",
+  request: "Demande de pièce",
+  approve: "Approbation",
+  reject: "Rejet",
+};
+
 export type Decision = {
   account: string;
+  documentId?: string;
   kind: DecisionKind;
   reason: string;
   actor: string;
@@ -18,13 +26,19 @@ export const decisions = createSlice({
   initialState: [] as Decision[],
   reducers: {
     record(state, { payload }: PayloadAction<Decision>) {
+      if (!validReason(payload.reason)) return;
+      const past = state.filter(
+        (e) => e.account === payload.account && !e.documentId,
+      );
       if (
-        !validReason(payload.reason) ||
-        state.some(
-          (e) =>
-            e.account === payload.account &&
-            (e.kind === "suspend" || e.kind === payload.kind),
-        )
+        past.some((e) => e.kind === "suspend") ||
+        (past.length && payload.kind !== "suspend")
+      )
+        return;
+      if (
+        payload.documentId &&
+        payload.kind !== "approve" &&
+        payload.kind !== "reject"
       )
         return;
       state.push({ ...payload, reason: payload.reason.trim() });

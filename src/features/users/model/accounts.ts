@@ -11,6 +11,8 @@ export const roles = {
 } as const;
 export const checks = {
   approved: "Validé · payout vérifié",
+  verified: "Dossier validé",
+  rejected: "Dossier rejeté",
   pending: "À valider · pièces reçues",
   sms: "SMS vérifié",
   identity: "Identité vérifiée",
@@ -32,12 +34,19 @@ export type Account = {
 };
 export type Profile = Account & { status: keyof typeof statuses };
 export function profile(a: Account, events: Decision[]): Profile {
-  const requested = events.some(
-    (e) => e.account === a.id && e.kind === "request",
-  );
+  const decision = events.find(
+    (e) => e.account === a.id && !e.documentId && e.kind !== "suspend",
+  )?.kind;
   return {
     ...a,
-    check: requested ? "requested" : a.check,
+    check:
+      decision === "request"
+        ? "requested"
+        : decision === "approve"
+          ? "verified"
+          : decision === "reject"
+            ? "rejected"
+            : a.check,
     status: isSuspended(events, a.id)
       ? "suspended"
       : a.check === "pending"
@@ -50,6 +59,7 @@ export function permitted(
   kind: DecisionKind,
   can: (p: string) => boolean,
 ) {
+  if (kind !== "suspend" && kind !== "request") return false;
   if (user.status === "suspended" || !can("users.read")) return false;
   return kind === "suspend"
     ? can("users.manage")

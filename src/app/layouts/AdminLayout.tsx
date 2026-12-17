@@ -7,6 +7,7 @@ import { OrdersPage, OrderDetailsPage } from "../../features/orders";
 import { DashboardPage } from "../../features/dashboard";
 import {
   allowed,
+  dossierId,
   profileId,
   missionReference,
   orderReference,
@@ -17,6 +18,9 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Kyc = lazy(() =>
+  import("../../features/kyc").then((m) => ({ default: m.Kyc })),
+);
 const Users = lazy(() =>
   import("../../features/users").then((m) => ({ default: m.Users })),
 );
@@ -36,6 +40,7 @@ export function AdminLayout({
     user.superAdmin || user.permissions.includes(key);
   const [hash, change] = useState(location.hash);
   const route = resolveRoute(hash);
+  const dossier = dossierId(hash);
   const account = profileId(hash);
   const mission = missionReference(hash);
   const reference = orderReference(hash);
@@ -47,6 +52,17 @@ export function AdminLayout({
   useEffect(() => {
     const update = (e: HashChangeEvent) => {
       const oldHash = new URL(e.oldURL).hash;
+      if (oldHash === "#/inscriptions" && dossierId(location.hash))
+        history.replaceState({ fromKyc: true }, "");
+      const priorFile = dossierId(oldHash);
+      if (priorFile && location.hash === "#/inscriptions")
+        requestAnimationFrame(() => {
+          const target = document.querySelector<HTMLElement>(
+            '[data-file="' + priorFile + '"]',
+          );
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "nearest" });
+        });
       if (oldHash === "#/utilisateurs" && profileId(location.hash))
         history.replaceState({ fromRegister: true }, "");
       const priorProfile = profileId(oldHash);
@@ -84,14 +100,16 @@ export function AdminLayout({
   }, []);
   useEffect(() => {
     document.title =
-      (account
-        ? "Profil utilisateur"
-        : mission
-          ? "Mission #" + mission
-          : reference
-            ? "Commande #" + reference
-            : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
-  }, [route, reference, mission, account]);
+      (dossier
+        ? "Détail du dossier"
+        : account
+          ? "Profil utilisateur"
+          : mission
+            ? "Mission #" + mission
+            : reference
+              ? "Commande #" + reference
+              : (route?.[1] ?? "Page introuvable")) + " · Kitunga Market";
+  }, [route, reference, mission, account, dossier]);
   async function logout() {
     try {
       await signOut().unwrap();
@@ -137,7 +155,20 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "utilisateurs" ? (
+        {id === "inscriptions" ? (
+          <Suspense
+            fallback={<article role="status">Chargement des dossiers…</article>}
+          >
+            <Kyc
+              id={dossier}
+              can={can}
+              actor={
+                [user.firstName, user.lastName].join(" ").trim() ||
+                "Administrateur"
+              }
+            />
+          </Suspense>
+        ) : id === "utilisateurs" ? (
           <Suspense
             fallback={
               <article role="status">Chargement des utilisateurs…</article>
