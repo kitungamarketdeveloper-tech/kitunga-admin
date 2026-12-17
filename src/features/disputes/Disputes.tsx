@@ -61,7 +61,13 @@ export function Disputes({
   const rows = cases(currentData),
     file = rows.find((f) => f.order.reference === path);
   function prepare(kind: Kind, reason: string) {
-    if (!file || !import.meta.env.DEV || !can("disputes.manage")) return;
+    if (
+      !file ||
+      file.order.refundReference ||
+      !import.meta.env.DEV ||
+      !can("disputes.manage")
+    )
+      return;
     dispatch(
       drafts.actions.prepare({
         day,

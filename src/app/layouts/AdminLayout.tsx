@@ -244,6 +244,7 @@ export function AdminLayout({
               <OrderDetailsPage
                 reference={reference}
                 canAudit={can("audit.read")}
+                canMissions={can("missions.read")}
                 backTo={disputeOrigin.slice(2)}
               />
             )}
@@ -291,6 +292,7 @@ export function AdminLayout({
             <Missions
               reference={mission}
               canAssign={can("missions.assign") && can("riders.location.read")}
+              canPay={can("rider.pay.read")}
               canLocate={can("riders.location.read")}
             />
           </Suspense>
@@ -307,6 +309,7 @@ export function AdminLayout({
               <OrderDetailsPage
                 reference={reference}
                 canAudit={can("audit.read")}
+                canMissions={can("missions.read")}
                 backTo={source}
               />
             )}

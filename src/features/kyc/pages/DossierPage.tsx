@@ -94,6 +94,11 @@ export function DossierPage({
           </Card>
           <Documents file={file} can={can} decide={decide} />
         </div>
+        {file.profileId && can("users.read") && (
+          <Button asChild variant="outline">
+            <a href={"#/utilisateurs/" + file.profileId}>Consulter le profil</a>
+          </Button>
+        )}
         <ReviewActions file={file} can={can} decide={decide} />
         <small>
           Simulation · Aucune modification réelle du compte ni transmission de

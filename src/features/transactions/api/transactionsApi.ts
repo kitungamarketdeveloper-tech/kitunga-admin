@@ -3,6 +3,7 @@ import type { Register, Receipt } from "../model/movements";
 export const transactionsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     financialRegister: build.query<Register, string>({
+      keepUnusedDataFor: import.meta.env.DEV ? Infinity : 0,
       async queryFn(day) {
         if (!import.meta.env.DEV) return { data: { rows: [], summary: null } };
         const mode = new URLSearchParams(location.search).get("transactions");
@@ -15,6 +16,7 @@ export const transactionsApi = baseApi.injectEndpoints({
       },
     }),
     networkStatement: build.query<Receipt[], string>({
+      keepUnusedDataFor: import.meta.env.DEV ? Infinity : 0,
       async queryFn() {
         if (!import.meta.env.DEV) return { data: [] };
         const mode = new URLSearchParams(location.search).get("statement");

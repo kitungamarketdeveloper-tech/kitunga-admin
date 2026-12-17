@@ -47,6 +47,12 @@ export function MovementDetailsPage({
             <dd>{m.beneficiary}</dd>
             <dt>Réseau</dt>
             <dd>{m.network}</dd>
+            {m.orderReference && (
+              <>
+                <dt>Commande</dt>
+                <dd>#{m.orderReference}</dd>
+              </>
+            )}
             <dt>Référence interne</dt>
             <dd>{m.reference}</dd>
             <dt>Référence PSP</dt>

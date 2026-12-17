@@ -14,10 +14,12 @@ import "./missions.css";
 export function Missions({
   reference,
   canAssign,
+  canPay,
   canLocate,
 }: {
   reference?: string;
   canAssign: boolean;
+  canPay: boolean;
   canLocate: boolean;
 }) {
   const events = useSelector(
@@ -77,7 +79,7 @@ export function Missions({
         ) : order.mission.status === "blocked" ? (
           <BlockedMissionPage order={order} />
         ) : (
-          <MissionDetailsPage order={order} />
+          <MissionDetailsPage canPay={canPay} order={order} />
         ))}
     </>
   );

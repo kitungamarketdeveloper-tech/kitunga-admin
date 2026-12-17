@@ -49,7 +49,8 @@ export function demoDetail(order: Order) {
     result: "Échec",
     remaining: String(3 - index),
   }));
-  if (complete)
+  const verified = complete && !!order.mission?.handoverProof?.trim();
+  if (verified)
     attempts.push({
       at: time,
       actor: order.mission?.rider ?? "Livreur",
@@ -58,6 +59,7 @@ export function demoDetail(order: Order) {
       remaining: "—",
     });
   return {
+    verified,
     products,
     fee,
     timeline,
@@ -69,7 +71,9 @@ export function demoDetail(order: Order) {
         ? "À affecter"
         : "Non renseigné",
     handoff: complete
-      ? "Remise confirmée"
+      ? verified
+        ? "Remise confirmée"
+        : "Livraison déclarée · preuve absente"
       : blocked
         ? "Remise bloquée"
         : pending

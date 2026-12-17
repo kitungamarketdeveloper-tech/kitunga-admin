@@ -54,7 +54,7 @@ export function DisputesPage({
           <h2>Dossiers de litige</h2>
           <small>
             {result.length} dossier{result.length !== 1 ? "s" : ""} · montants
-            retenus, non décaissés
+            encore en séquestre
           </small>
         </div>
         {can("escrow.read") && (

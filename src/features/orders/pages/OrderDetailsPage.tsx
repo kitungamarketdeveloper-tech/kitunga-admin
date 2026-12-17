@@ -11,10 +11,12 @@ import { dateLabel } from "../model/register";
 export function OrderDetailsPage({
   reference,
   canAudit,
+  canMissions,
   backTo,
 }: {
   reference: string;
   canAudit: boolean;
+  canMissions: boolean;
   backTo:
     | "commandes"
     | "accueil"
@@ -106,6 +108,11 @@ export function OrderDetailsPage({
                     {states[order.state]} · {detail.handoff}
                   </dd>
                 </dl>
+                {canMissions && order.mission && (
+                  <Button variant="outline" asChild>
+                    <a href={"#/missions/" + reference}>Consulter la mission</a>
+                  </Button>
+                )}
               </Card>
               <Card className="handoff">
                 <h2>Sécurité de la remise</h2>
@@ -113,7 +120,9 @@ export function OrderDetailsPage({
                 <b>{detail.handoff}</b>
                 <p>
                   {order.state === "complete"
-                    ? "Vérification réussie"
+                    ? detail.verified
+                      ? "Vérification réussie"
+                      : "Vérification non documentée"
                     : detail.failures +
                       " échec" +
                       (detail.failures > 1 ? "s" : "") +

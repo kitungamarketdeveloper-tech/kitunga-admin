@@ -3,6 +3,7 @@ import { endSession, expireSession } from "../session/session";
 
 export type DecisionKind = "suspend" | "request" | "approve" | "reject";
 export const decisionLabels = {
+  received: "Complément reçu",
   suspend: "Suspension",
   request: "Demande de pièce",
   approve: "Approbation",
@@ -12,7 +13,8 @@ export const decisionLabels = {
 export type Decision = {
   account: string;
   documentId?: string;
-  kind: DecisionKind;
+  kind: DecisionKind | "received";
+  submitted?: string[];
   reason: string;
   actor: string;
   at: string;
@@ -25,14 +27,57 @@ export const decisions = createSlice({
   name: "accountDecisions",
   initialState: [] as Decision[],
   reducers: {
-    record(state, { payload }: PayloadAction<Decision>) {
+    receiveSupplement(
+      state,
+      {
+        payload,
+      }: PayloadAction<{
+        account: string;
+        requestedAt: string;
+        at: string;
+        actor: string;
+        documents: string[];
+      }>,
+    ) {
+      const { account, requestedAt, at, actor, documents } = payload;
+      const last = state
+        .filter((e) => e.account === account && !e.documentId)
+        .at(-1);
+      if (
+        last?.kind !== "request" ||
+        last.at !== requestedAt ||
+        !(Date.parse(at) >= Date.parse(last.at)) ||
+        !actor.trim() ||
+        !documents.length ||
+        documents.some((id) => !id.trim())
+      )
+        return;
+      state.push({
+        account,
+        at,
+        actor,
+        submitted: [...new Set(documents)],
+        kind: "received",
+        reason: "Nouvelle soumission du demandeur",
+      });
+    },
+    record(
+      state,
+      {
+        payload,
+      }: PayloadAction<
+        Omit<Decision, "kind" | "submitted"> & { kind: DecisionKind }
+      >,
+    ) {
       if (!validReason(payload.reason)) return;
       const past = state.filter(
         (e) => e.account === payload.account && !e.documentId,
       );
       if (
         past.some((e) => e.kind === "suspend") ||
-        (past.length && payload.kind !== "suspend")
+        (past.length &&
+          past.at(-1)?.kind !== "received" &&
+          payload.kind !== "suspend")
       )
         return;
       if (

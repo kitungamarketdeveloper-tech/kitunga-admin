@@ -117,4 +117,51 @@ test("Dossiers KYC", async (t) => {
       "suspended",
     );
   });
+
+  await t.test(
+    "Un complément lié à la demande rouvre le dossier sans réutiliser les approbations",
+    () => {
+      const account = "P3";
+      const apply = (history, action) => decisions.reducer(history, action);
+      const first = apply([], record(event("approve", "identity", account)));
+      const requested = apply(
+        first,
+        record(event("request", undefined, account)),
+      );
+      const receipt = (patch = {}) =>
+        decisions.actions.receiveSupplement({
+          account,
+          requestedAt: day,
+          at: day + "T09:00:00Z",
+          actor: "Demandeur",
+          documents: ["attestation"],
+          ...patch,
+        });
+      for (const patch of [
+        { account: "P2" },
+        { requestedAt: "2025-01-01" },
+        { at: "2026-12-01" },
+        { documents: [] },
+      ]) {
+        assert.equal(apply(requested, receipt(patch)), requested);
+      }
+      let history = apply(requested, receipt());
+      assert.equal(apply(history, receipt()), history);
+      const file = current(account, history);
+      assert.equal(file.status, "pending");
+      assert.ok(file.documents.every((d) => d.received));
+      assert.ok(permitted(file, all, "approve", "identity"));
+      assert.ok(!permitted(file, all, "approve"));
+      const user = accounts.find((a) => a.id === account);
+      assert.equal(profile(user, history).check, "pending");
+      for (const doc of file.documents)
+        history = apply(history, record(event("approve", doc.id, account)));
+      assert.ok(permitted(current(account, history), all, "approve"));
+      history = apply(history, record(event("approve", undefined, account)));
+      assert.equal(current(account, history).status, "approved");
+      assert.equal(profile(user, history).check, "verified");
+      assert.equal(apply(history, receipt()), history);
+      assert.equal(history.length, 7);
+    },
+  );
 });

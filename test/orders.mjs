@@ -63,6 +63,17 @@ test("Registre et détail des commandes", async (t) => {
       assert.equal(demoDetail(orders[1]).attempts.length, 0);
     },
   );
+  await t.test("Une livraison déclarée ne crée pas une preuve OTP", () => {
+    const row = orders.find((o) => o.mission?.status === "complete");
+    assert.equal(demoDetail(row).attempts.length, 0);
+    const detail = demoDetail({
+      ...row,
+      mission: { ...row.mission, handoverProof: "preuve-test" },
+    });
+    assert.equal(detail.verified, true);
+    assert.equal(detail.attempts.length, 1);
+    assert.ok(!JSON.stringify(detail.attempts).includes("preuve-test"));
+  });
   await t.test("Liens directs et permission de lecture", () => {
     assert.equal(resolveRoute("#/commandes/KT04821")[0], "commandes");
     assert.equal(orderReference("#/commandes/KT04821?from=accueil"), "KT04821");

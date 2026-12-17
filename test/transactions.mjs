@@ -78,6 +78,7 @@ test("Transactions et rapprochement", async (t) => {
         [{ ...r, external: "" }],
         [{ ...r, verified: false }],
         [r, { ...r, reference: "OTHER" }],
+        [r, { ...r, reference: "OTHER", external: " " + r.external + " " }],
       ])
         assert.equal(compare(rows[0], receipts).tone, "waiting");
     },

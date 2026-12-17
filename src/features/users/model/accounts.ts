@@ -34,19 +34,21 @@ export type Account = {
 };
 export type Profile = Account & { status: keyof typeof statuses };
 export function profile(a: Account, events: Decision[]): Profile {
-  const decision = events.find(
-    (e) => e.account === a.id && !e.documentId && e.kind !== "suspend",
-  )?.kind;
+  const decision = events
+    .filter((e) => e.account === a.id && !e.documentId && e.kind !== "suspend")
+    .at(-1)?.kind;
   return {
     ...a,
     check:
-      decision === "request"
-        ? "requested"
-        : decision === "approve"
-          ? "verified"
-          : decision === "reject"
-            ? "rejected"
-            : a.check,
+      decision === "received"
+        ? "pending"
+        : decision === "request"
+          ? "requested"
+          : decision === "approve"
+            ? "verified"
+            : decision === "reject"
+              ? "rejected"
+              : a.check,
     status: isSuspended(events, a.id)
       ? "suspended"
       : a.check === "pending"

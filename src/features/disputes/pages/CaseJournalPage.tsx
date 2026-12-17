@@ -22,8 +22,8 @@ export function CaseJournalPage({ events }: { events: Draft[] }) {
           </p>
           <p>{d.reason}</p>
           <div className="ds-note">
-            Brouillon en attente d’approbation · {money(d.amount)} retenus avant
-            et après préparation.
+            Au moment de la préparation · {money(d.amount)} retenus avant et
+            après préparation.
           </div>
         </Card>
       ))}

@@ -80,7 +80,9 @@ export function UserProfilePage({
               <b role="status">
                 {user.check === "requested"
                   ? "Demande de complément enregistrée en simulation."
-                  : "Aucune vérification complémentaire demandée ici"}
+                  : user.check === "verified"
+                    ? "Dossier validé. Coordonnées de règlement à vérifier."
+                    : "Aucune vérification complémentaire demandée ici"}
               </b>
             )}
           </Card>
@@ -111,8 +113,8 @@ export function UserProfilePage({
           {can("audit.read") &&
             events
               .filter((e) => !e.documentId)
-              .map((e) => (
-                <p key={e.kind}>
+              .map((e, i) => (
+                <p key={i}>
                   <strong>
                     {decisionLabels[e.kind]} · {e.actor} ·{" "}
                     {new Date(e.at).toLocaleString("fr-FR", {

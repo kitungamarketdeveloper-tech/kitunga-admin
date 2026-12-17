@@ -9,6 +9,7 @@ export type Status = keyof typeof statuses;
 export type Movement = {
   reference: string;
   kind: "payout" | "refund";
+  orderReference?: string;
   beneficiary: string;
   network: string;
   amount: number;
@@ -85,7 +86,9 @@ export function compare(m: Movement, receipts: Receipt[]) {
     matches.length !== 1 ||
     !r.external.trim() ||
     !r.verified ||
-    receipts.some((other) => other !== r && other.external === r.external)
+    receipts.some(
+      (other) => other !== r && other.external.trim() === r.external.trim(),
+    )
   )
     return {
       label: "Contrôle externe requis",

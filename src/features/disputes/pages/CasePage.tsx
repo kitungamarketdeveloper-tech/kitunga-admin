@@ -59,8 +59,23 @@ export function CasePage({
           <div className="ds-note">
             Montant retenu<strong>{money(o.held)}</strong>
           </div>
-          <p>Statut · retenus, sans exécution de décision.</p>
-          <small>Aucun paiement exécuté.</small>
+          {o.refundReference ? (
+            <>
+              <p>Remboursement enregistré. Vérification réseau distincte.</p>
+              {can("disbursements.read") && (
+                <Button asChild variant="outline">
+                  <a href={"#/transactions/" + o.refundReference}>
+                    Voir le remboursement {o.refundReference}
+                  </a>
+                </Button>
+              )}
+            </>
+          ) : (
+            <>
+              <p>{o.held > 0 ? "Fonds retenus" : "Aucun montant retenu"}</p>
+              <small>Aucun remboursement enregistré.</small>
+            </>
+          )}
         </Card>
         <Card>
           <h3>Preuves & vérifications</h3>
@@ -74,7 +89,16 @@ export function CasePage({
         </Card>
         <Card>
           <h3>Décision administrative</h3>
-          {draft ? (
+          {o.refundReference ? (
+            <div className="ds-note" role="status">
+              <b>Remboursement enregistré</b>
+              {draft && can("disputes.manage") && (
+                <p>
+                  {draft.actor} · {draft.reason}
+                </p>
+              )}
+            </div>
+          ) : draft ? (
             <div className="ds-note" role="status">
               <b>{labels[draft.kind]} · brouillon préparé</b>
               <small>Approbation en attente. Fonds retenus.</small>
@@ -99,7 +123,7 @@ export function CasePage({
         Chaque décision doit préciser l’acteur, le motif, les preuves,
         l’autorisation et l’état avant et après examen.
       </div>
-      {kind && !draft && (
+      {kind && !draft && !o.refundReference && (
         <ProposalDialog
           kind={kind}
           order={o}

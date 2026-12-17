@@ -8,6 +8,7 @@ export const states = {
 };
 export type Order = {
   ready?: boolean;
+  refundReference?: string;
   mission?: {
     riderId: string;
     rider: string;

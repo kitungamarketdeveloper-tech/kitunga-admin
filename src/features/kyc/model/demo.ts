@@ -27,6 +27,7 @@ export function samples(today: string): Dossier[] {
   return [
     {
       id: "P3",
+      profileId: "P3",
       name: "Ferme Mukendi",
       role: "Producteur",
       day: day(0),
@@ -72,6 +73,7 @@ export function samples(today: string): Dossier[] {
     },
     {
       id: "W1",
+      profileId: "W1",
       name: "Hôtel Memling",
       role: "Grossiste",
       day: day(3),
@@ -81,6 +83,7 @@ export function samples(today: string): Dossier[] {
     },
     {
       id: "P2",
+      profileId: "P2",
       name: "Mama Lucie",
       role: "Producteur",
       day: day(4),
@@ -95,6 +98,7 @@ export function samples(today: string): Dossier[] {
     },
     {
       id: "P1",
+      profileId: "P1",
       name: "Papa Jean",
       role: "Producteur",
       day: day(8),

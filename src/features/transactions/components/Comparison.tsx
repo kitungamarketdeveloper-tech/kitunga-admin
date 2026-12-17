@@ -17,7 +17,10 @@ export function Comparison({
   return (
     <Card className="tx-comparison">
       <div className="ds-row">
-        <h3>{m.reference}</h3>
+        <h3>
+          {m.reference}
+          {m.orderReference && <small>Commande #{m.orderReference}</small>}
+        </h3>
         <span className={"tx-result " + result.tone}>{result.label}</span>
       </div>
       <div className="tx-sides">

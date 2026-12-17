@@ -19,6 +19,7 @@ export type DocumentInfo = {
 export type Dossier = {
   id: string;
   name: string;
+  profileId?: string;
   role: "Producteur" | "Grossiste";
   day: string;
   status: Status;
@@ -33,6 +34,7 @@ export function project(file: Dossier, records: Decision[]): FileView {
   const status = final
     ? (
         {
+          received: "pending",
           approve: "approved",
           request: "requested",
           reject: "rejected",
@@ -40,10 +42,19 @@ export function project(file: Dossier, records: Decision[]): FileView {
         } as const
       )[final.kind]
     : file.status;
-  return { ...file, status, events };
+  const submitted = new Set(
+    events.flatMap((e) => (e.kind === "received" ? (e.submitted ?? []) : [])),
+  );
+  const documents = file.documents.map((d) =>
+    submitted.has(d.id) ? { ...d, received: true } : d,
+  );
+  return { ...file, documents, status, events };
 }
 export function review(file: FileView, id: string) {
-  return file.events.filter((e) => e.documentId === id).at(-1)?.kind;
+  const last = file.events
+    .filter((e) => e.kind === "received" || e.documentId === id)
+    .at(-1);
+  return last?.kind === "received" ? undefined : last?.kind;
 }
 export function complete(file: FileView) {
   return (

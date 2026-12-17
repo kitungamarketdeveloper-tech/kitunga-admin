@@ -27,7 +27,12 @@ export function EscrowPage({
         items={[
           ["Dossiers ouverts", rows.length],
           ["Total en séquestre", money(total(rows))],
-          ["Sortie de fonds", "Aucune sortie constatée"],
+          [
+            "Sortie de fonds",
+            rows.some((r) => r.order.refundReference)
+              ? "Rapprochement requis"
+              : "Aucune sortie constatée",
+          ],
         ]}
       />
       <div className="ds-note warning">

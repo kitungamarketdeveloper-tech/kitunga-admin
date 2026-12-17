@@ -1,10 +1,20 @@
+import { Button } from "../../../shared/ui/button";
 import { Card } from "../../../shared/ui/card";
 import { Trip } from "../components/Trip";
 import { MissionHeader } from "../components/MissionHeader";
 import type { Mission } from "../model/dispatch";
-export function MissionDetailsPage({ order }: { order: Mission }) {
+export function MissionDetailsPage({
+  order,
+  canPay,
+}: {
+  order: Mission;
+  canPay: boolean;
+}) {
   const assigned = order.mission.status === "assigned",
     done = order.mission.status === "complete";
+  const handover = order.mission.handoverProof?.trim()
+    ? "Remise confirmée"
+    : "Livraison déclarée · preuve absente";
   const step = assigned ? 0 : done ? 4 : 2;
   const steps = [
     [
@@ -24,7 +34,7 @@ export function MissionDetailsPage({ order }: { order: Mission }) {
     ],
     [
       "Remise de la commande",
-      done ? "Remise confirmée" : "Validation OTP client · 4 tentatives max.",
+      done ? handover : "Validation OTP client · 4 tentatives max.",
     ],
   ];
   return (
@@ -75,9 +85,7 @@ export function MissionDetailsPage({ order }: { order: Mission }) {
                 {order.commune}
               </div>
               <span>
-                {done
-                  ? "Remise confirmée"
-                  : "Destinataire en attente de remise"}
+                {done ? handover : "Destinataire en attente de remise"}
               </span>
             </div>
           </Card>
@@ -98,7 +106,15 @@ export function MissionDetailsPage({ order }: { order: Mission }) {
             <h3>Rémunération du Rider</h3>
             <b>Forfait fixe par livraison</b>
             <p>Règlement par l’administrateur après mission éligible.</p>
-            <small>Paiement non renseigné.</small>
+            {canPay ? (
+              <Button asChild variant="outline">
+                <a href={"#/remunerations/" + order.reference}>
+                  Consulter la rémunération
+                </a>
+              </Button>
+            ) : (
+              <small>Paiement non renseigné.</small>
+            )}
           </Card>
         </div>
       </div>
