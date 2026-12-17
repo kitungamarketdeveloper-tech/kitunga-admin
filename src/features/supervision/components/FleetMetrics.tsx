@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../../shared/ui/car
 
 export function FleetMetrics({ total, live }: { total: number; live: number }) {
   const metrics = [
-    { label: "Courses sur cette page", value: total },
+    { label: "Courses dans la vue", value: total },
     { label: "GPS en direct", value: live },
     { label: "Sans signal récent", value: total - live },
   ];
