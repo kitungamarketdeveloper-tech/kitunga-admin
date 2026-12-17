@@ -17,3 +17,9 @@
 
 ## Retour arrière
 Conserver le SHA et l'image précédents. Redéployer la version précédente si la compatibilité avec le schéma API est confirmée. Ne pas restaurer une base de production sans procédure de sauvegarde et décision explicite. Ne pas activer les paiements avant homologation des PSP.
+
+## Supervision en direct
+- Relais BFF : `GET /api/admin/tracking/live` (SSE même origine), connexion Socket.IO serveur vers le namespace `/tracking` à la racine de l'API. Le proxy de l'API doit accepter l'upgrade WebSocket sur `/socket.io/`. Utiliser le service API interne de préférence.
+- Les tokens restent côté serveur. Prévalidation `/auth/admin/me`, rotation partagée des jetons, revalidation du backend pour chaque instantané. Une session locale fermée coupe le relais. Maximum 2 flux par session, 50 par instance ; à ajuster après tests de charge. Pas de stockage des trames ni d'envoi à un tiers.
+- Le flux SSE exige Sec-Fetch-Site: same-origin et Accept: text/event-stream. Désactiver le buffering du proxy pour cette route et prévoir un timeout supérieur à 60 secondes ; les heartbeats maintiennent le flux. Coupure après 25 secondes sans trame, reconnexion EventSource à 5 secondes. Les réponses REST restent disponibles.
+- Le client Socket.IO est isolé dans server/ avec son lockfile. Pour le développement/test: npm ci puis npm ci --prefix server ; npm test et npm --prefix server test. L'image runtime installe seulement les dépendances de production du serveur.

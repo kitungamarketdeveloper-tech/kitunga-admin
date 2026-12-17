@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
+import { authenticatedRequest } from "./server/authenticated-request.mjs";
+import { createFleetRelay } from "./server/fleet-relay.mjs";
 const secure = process.env.NODE_ENV === "production";
 const rawBase = process.env.API_BASE || (secure ? "" : "http://localhost:3000/api/v1");
 function validBase(raw) {
@@ -402,39 +404,21 @@ async function api(req, res, url) {
       }
     }
   }
-  const run = () =>
+  const run = token =>
     call(
       path + (personal || personalOthers || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite || alertAck ? "" : url.search),
       payload,
-      s.accessToken,
+      token,
       agent,
       method,
       type,
     );
-  const old = s.accessToken;
-  let result = await run();
-  if (result.status === 401) {
-    if (old === s.accessToken) {
-      s.pending ??= call(
-        auth + "refresh",
-        JSON.stringify({ refreshToken: s.refreshToken }),
-        null,
-        agent,
-      )
-        .then(({ data, status }) => {
-          if (status === 401 || status === 403) sessions.delete(id);
-          if (data?.accessToken && data.refreshToken) {
-            s.accessToken = data.accessToken;
-            s.refreshToken = data.refreshToken;
-          }
-          return status;
-        })
-        .finally(() => delete s.pending);
-      const status = await s.pending;
-      if (status !== 200) return send(status);
-    }
-    result = await run();
-  }
+  const result = await authenticatedRequest({
+    session: s,
+    run,
+    refresh: refreshToken => call(auth + "refresh", JSON.stringify({ refreshToken }), null, agent),
+    invalidate: () => { if (sessions.get(id) === s) sessions.delete(id); },
+  });
   if (
     personal &&
     result.status === 204 &&
@@ -446,6 +430,15 @@ async function api(req, res, url) {
   if (result.status === 401) sessions.delete(id);
   send(result.status, result.data);
 }
+const relay = createFleetRelay({
+  base, sessions, cookieName: cookie,
+  authenticate: (id, session, agent) => authenticatedRequest({
+    session,
+    run: token => call(auth + "me", undefined, token, agent),
+    refresh: refreshToken => call(auth + "refresh", JSON.stringify({ refreshToken }), null, agent),
+    invalidate: () => { if (sessions.get(id) === session) sessions.delete(id); },
+  }),
+});
 const types = {
   html: "text/html; charset=utf-8",
   css: "text/css",
@@ -481,6 +474,7 @@ createServer(async (req, res) => {
       res.writeHead(ready ? 200 : 503);
       return res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: ready ? (url.pathname.endsWith("/ready") ? "ready" : "ok") : "unavailable", service: "kitunga-admin" }));
     }
+    if (url.pathname === "/api/admin/tracking/live") return await relay(req, res, url);
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     const file = url.pathname === "/" ? "/index.html" : url.pathname;
     if (

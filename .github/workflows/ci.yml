@@ -21,9 +21,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
       - name: Install locked dependencies
         id: deps
-        run: npm ci
+        run: |
+          npm ci
+          npm ci --prefix server --ignore-scripts
       - name: Architecture
         if: steps.deps.outcome == 'success'
         run: npm run check:architecture
@@ -32,7 +37,9 @@ jobs:
         run: ./node_modules/.bin/tsc --noEmit
       - name: Automated tests
         if: always() && steps.deps.outcome == 'success'
-        run: npm test
+        run: |
+          npm test
+          npm --prefix server test
       - name: Production build
         if: always() && steps.deps.outcome == 'success'
         run: npm run build
