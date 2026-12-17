@@ -43,6 +43,7 @@ const Kyc = lazy(() =>
 const Users = lazy(() =>
   import("../../features/users").then((m) => ({ default: m.Users })),
 );
+const Supervision = lazy(() => import('../../features/supervision/pages/SupervisionPage').then(m=>({default:m.SupervisionPage})));
 const Missions = lazy(() =>
   import("../../features/missions").then((module) => ({
     default: module.Missions,
@@ -294,6 +295,8 @@ export function AdminLayout({
               }
             />
           </Suspense>
+        ) : id === "supervision" ? (
+          <Suspense fallback={<article role="status">Chargement de la supervision…</article>}><Supervision /></Suspense>
         ) : id === "missions" ? (
           <Suspense
             fallback={<article role="status">Chargement des missions…</article>}

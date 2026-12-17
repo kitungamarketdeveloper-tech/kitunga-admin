@@ -2,6 +2,7 @@ import {
   LayoutGrid,
   ShoppingBag,
   Truck,
+  MapPin,
   Users,
   Files,
   Archive,
@@ -21,6 +22,7 @@ export const groups = [
       ["accueil", "Tableau de bord", LayoutGrid],
       ["commandes", "Commandes", ShoppingBag],
       ["missions", "Missions & livraisons", Truck],
+      ["supervision", "Supervision des livraisons", MapPin],
     ],
   },
   {
@@ -63,6 +65,7 @@ export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "catalogue") return can("catalog.read");
   if (id === "inscriptions") return can("kyc.read") || can("pricing.approve");
   if (id === "utilisateurs") return can("users.read");
+  if (id === "supervision") return can("missions.read") && can("riders.location.read");
   if (id === "missions") return can("missions.read");
   if (id === "commandes") return can("orders.read");
   if (id === "roles") return can("users.read");

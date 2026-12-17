@@ -59,6 +59,7 @@ const allowed = new Set([
   "/admin/business-accounts",
   "/admin/users/access-catalog",
   "/admin/missions",
+  "/admin/tracking/fleet",
   "/admin/missions/ready-orders",
   "/admin/mission-incidents",
   "/admin/audit",

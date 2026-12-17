@@ -1,0 +1,3 @@
+export type FleetMission={id:string;reference:string;status:string;riderId:string;zoneCode:string;assignedAt:string;orderId:string;location:{latitude:number;longitude:number;accuracy:number|null;observedAt:string}|null;locationStatus:"LIVE"|"STALE"|"UNAVAILABLE";lastObservedAt:string|null};
+export type FleetPage={asOf:string;items:FleetMission[];nextAfter:string|null};
+export function fresh(m:FleetMission,now:number){const p=m.location;return m.locationStatus==="LIVE"&&p!==null&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180&&Number.isFinite(Date.parse(p.observedAt))&&now-Date.parse(p.observedAt)<=60000&&Date.parse(p.observedAt)<=now+15000;}
