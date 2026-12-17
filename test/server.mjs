@@ -10,7 +10,8 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   const personal = "auth/sessions/" + uid + "/revoke";
   const administrative = "admin/users/" + uid + "/sessions/" + uid + "/revoke";
   const upstream = createServer((req, res) => {
-    const path = req.url;
+    assert.ok(req.url.startsWith("/api/v1/"), "upstream must use versioned API prefix");
+    const path = req.url.slice("/api/v1".length);
     if (path.endsWith("/logout")) {
       res.writeHead(204);
       return res.end();
@@ -115,7 +116,7 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       ...process.env,
       PORT: "18139",
       NODE_ENV: "production",
-      API_BASE: "http://127.0.0.1:" + upstream.address().port,
+      API_BASE: "http://127.0.0.1:" + upstream.address().port + "/api/v1",
     },
   });
   t.after(() => {
