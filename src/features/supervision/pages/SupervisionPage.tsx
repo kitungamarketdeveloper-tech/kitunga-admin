@@ -6,10 +6,12 @@ import { Button } from "../../../shared/ui/button";
 import { FleetMetrics } from "../components/FleetMetrics";
 import { FleetRegister } from "../components/FleetRegister";
 import { FleetConnection } from "../components/FleetConnection";
+import { FleetMapPanel } from "../components/FleetMapPanel";
 
 export function SupervisionPage() {
   const fleet = useFleetSupervision();
   const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zone, setZone] = useState("");
   const items = fleet.data?.items ?? [];
   const term = search.trim().toLowerCase();
@@ -22,6 +24,7 @@ export function SupervisionPage() {
   function changeMode(mode: "live" | "register") {
     fleet.changeMode(mode);
     setZone("");
+    setSelectedId(null);
   }
 
   return (
@@ -40,6 +43,7 @@ export function SupervisionPage() {
         <p role="status">Couverture partielle : d'autres missions sont disponibles dans le registre paginé.</p>
       )}
       {fleet.data && <FleetMetrics total={items.length} live={live} />}
+      <FleetMapPanel items={filtered} now={fleet.now} selectedId={selectedId} onSelect={setSelectedId} />
       <Card>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -54,10 +58,10 @@ export function SupervisionPage() {
             </label>
             {fleet.status !== "live" && <Button onClick={fleet.refresh} disabled={fleet.refreshing}>Actualiser</Button>}
           </div>
-          {fleet.data ? <FleetRegister items={filtered} now={fleet.now} /> : <p role="status">Aucune donnée récente disponible.</p>}
+          {fleet.data ? <FleetRegister items={filtered} now={fleet.now} onSelect={setSelectedId} /> : <p role="status">Aucune donnée récente disponible.</p>}
           {fleet.mode === "register" && <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!fleet.after} onClick={() => { fleet.setAfter(undefined); setZone(""); }}>Première page</Button>
-            <Button disabled={!fleet.data?.nextAfter || fleet.refreshing} onClick={() => { fleet.setAfter(fleet.data?.nextAfter ?? undefined); setZone(""); }}>Page suivante</Button>
+            <Button variant="outline" disabled={!fleet.after} onClick={() => { fleet.setAfter(undefined); setZone(""); setSelectedId(null); }}>Première page</Button>
+            <Button disabled={!fleet.data?.nextAfter || fleet.refreshing} onClick={() => { fleet.setAfter(fleet.data?.nextAfter ?? undefined); setZone(""); setSelectedId(null); }}>Page suivante</Button>
           </div>}
         </CardContent>
       </Card>

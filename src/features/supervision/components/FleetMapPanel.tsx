@@ -1,0 +1,38 @@
+import { lazy, Suspense, useMemo, useState } from "react";
+import { fleetApi } from "../api/fleetApi";
+import type { FleetMission } from "../model/fleet";
+import { useMissionRoute } from "../model/useMissionRoute";
+import { decodePolyline } from "../model/route";
+import { Card, CardContent, CardHeader, CardTitle } from "../../../shared/ui/card";
+import { MissionRouteControls } from "./MissionRouteControls";
+
+const MapView = lazy(() => import("./GoogleFleetMap").then(module => ({ default: module.GoogleFleetMap })));
+
+type Props = { items: FleetMission[]; now: number; selectedId: string | null; onSelect: (id: string | null) => void };
+
+export function FleetMapPanel({ items, now, selectedId, onSelect }: Props) {
+  const query = fleetApi.useMapConfigQuery(undefined, { pollingInterval: 60_000, refetchOnMountOrArgChange: true });
+  const config = query.isError ? undefined : query.currentData;
+  const [ready, setReady] = useState(false);
+  const selected = items.find(mission => mission.id === selectedId);
+  const route = useMissionRoute(selected, now, ready && config?.enabled === true);
+  const encoded = route.route?.route.encodedPolyline;
+  const path = useMemo(() => encoded ? decodePolyline(encoded) ?? undefined : undefined, [encoded]);
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Carte des livraisons</CardTitle></CardHeader>
+      <CardContent className="grid gap-4">
+        {query.isError ? <p role="status">Configuration cartographique indisponible.</p> :
+          config?.enabled === true ? (
+            <Suspense fallback={<p role="status">Chargement de la carte…</p>}>
+              <MapView config={config} items={items} now={now} selectedId={selected?.id ?? null}
+                onSelect={onSelect} onReady={setReady} routePath={path} />
+            </Suspense>
+          ) : <p role="status">{query.isFetching ? "Vérification de la configuration…" :
+            "Google Maps non configuré. Le registre reste disponible."}</p>}
+        {selected && <MissionRouteControls mission={selected} state={route} onClose={() => onSelect(null)} />}
+      </CardContent>
+    </Card>
+  );
+}

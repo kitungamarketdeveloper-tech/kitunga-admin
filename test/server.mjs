@@ -6,6 +6,8 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   let count = 0;
+  let mapPermissions = [];
+  let routeCalls = 0;
   const uid = "01234567-abcd-4000-8000-123456789abc";
   const personal = "auth/sessions/" + uid + "/revoke";
   const administrative = "admin/users/" + uid + "/sessions/" + uid + "/revoke";
@@ -30,6 +32,8 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       res.writeHead(401);
       return res.end();
     }
+    if (path === "/auth/admin/me") return res.end(JSON.stringify({role:"ADMIN",permissions:mapPermissions,superAdmin:false}));
+    if (path === "/admin/missions/"+uid+"/route") routeCalls++;
     if (path === "/media") {
       const bytes = [];
       req.on("data", (chunk) => bytes.push(chunk));
@@ -116,6 +120,9 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       ...process.env,
       PORT: "18139",
       NODE_ENV: "production",
+      GOOGLE_MAPS_BROWSER_KEY: "browser-test-key-123456789",
+      GOOGLE_MAPS_MAP_ID: "testmap123",
+      GOOGLE_ROUTES_API_KEY: "server-secret-not-for-browser",
       API_BASE: "http://127.0.0.1:" + upstream.address().port + "/api/v1",
     },
   });
@@ -155,6 +162,21 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  assert.equal((await request("admin/tracking/map/config")).status,403);
+  mapPermissions=["missions.read"];
+  assert.equal((await request("admin/tracking/map/config")).status,403);
+  mapPermissions=["missions.read","riders.location.read"];
+  const config=await request("admin/tracking/map/config");
+  assert.match(config.headers.get("cache-control"),/no-store/);
+  assert.deepEqual(await config.json(),{enabled:true,browserKey:"browser-test-key-123456789",mapId:"testmap123"});
+  assert.equal((await request("admin/tracking/map/config?extra=1")).status,400);
+  assert.equal((await request("admin/missions/"+uid+"/route")).status,404);
+  assert.equal((await request("admin/missions/invalid/route","POST")).status,404);
+  assert.equal((await request("admin/missions/"+uid+"/route?from=1","POST")).status,400);
+  assert.equal((await request("admin/missions/"+uid+"/route","POST",{latitude:15})).status,400);
+  assert.equal(routeCalls,0);
+  assert.deepEqual(await(await request("admin/missions/"+uid+"/route","POST")).json(),{});
+  assert.equal(routeCalls,1);
   for(const path of ["auth/sessions?page=1","admin/security/login-events?page=1","admin/users/"+uid+"/sessions?page=1"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.equal((await request("auth/sessions/revoke-others","POST")).status,204);
   assert.equal((await request("admin/users/"+uid+"/sessions/revoke","POST",{reason:"x"})).status,400);
