@@ -4,6 +4,7 @@ import {Button} from "../../../shared/ui/button";
 import {Input} from "../../../shared/ui/input";
 import {NativeSelect} from "../../../shared/ui/native-select";
 import {DataTable} from "../../../shared/ui/data-table";
+import {StatusBadge} from "../../../shared/ui/status-badge";
 import {Pagination} from "../../../shared/ui/pagination";
 import {riderPayApi} from "../api/riderPayApi";
 import {AccrualForm} from "../components/AccrualForm";
@@ -21,7 +22,7 @@ export function RiderPayPage({can,initial,unpaidOnly=false}:{can:(p:string)=>boo
  {q.isError?<p role="alert">Gains indisponibles. <Button onClick={()=>q.refetch()}>Réessayer</Button></p>:!d?<p>Chargement…</p>:<>
  <DataTable caption="Gains Rider" data={visible} empty="Aucun gain correspondant sur cette page." columns={[
  {header:"Mission",cell:({row})=>can("missions.read")?<a href={"#/missions/"+row.original.missionId}>{row.original.missionId}</a>:row.original.missionId},
- {header:"Rider",accessorKey:"riderId"},{header:"Montant",accessorFn:r=>money(r.amount,r.currency)},{header:"Acquis le",accessorFn:r=>date(r.earnedAt)},{header:"État",accessorFn:r=>r.status==="PAID"?"Réglé":"À payer"},
+ {header:"Rider",accessorKey:"riderId"},{header:"Montant",accessorFn:r=>money(r.amount,r.currency)},{header:"Acquis le",accessorFn:r=>date(r.earnedAt)},{header:"État",accessorKey:"status",cell:({row})=><StatusBadge label={row.original.status==="PAID"?"Réglé":"À payer"} tone={row.original.status==="PAID"?"success":"warning"}/>},
  {header:"Écriture",cell:({row})=>can("ledger.read")?<a href={"#/transactions/comptabilite/"+row.original.journalId}>Voir</a>:"—"},
  {header:"Sélection",id:"selection",cell:({row})=>canSettle&&row.original.status==="UNPAID"?<input type="checkbox" aria-label={"Sélectionner "+row.original.missionId} checked={ids.includes(row.original.missionId)} disabled={!ids.includes(row.original.missionId)&&!eligibleSelection([...selected,row.original])} onChange={()=>choose(row.original)}/>:null}
  ]}/><div className="ds-row">{d.total} gain(s) au registre<Pagination page={page} total={Math.ceil(d.total/d.limit)} onChange={n=>{setPage(n);setIds([]);}}/></div>
