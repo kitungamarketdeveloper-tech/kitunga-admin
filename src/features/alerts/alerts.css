@@ -1,0 +1,368 @@
+.al .ds-chips {
+  flex-wrap: wrap;
+}
+.al .al-list .ds-metrics [data-slot="card"] {
+  min-height: 104px;
+}
+.al .al-list .ds-metrics [data-slot="card"]:first-child:before {
+  background: #fff4e4;
+  color: #926223;
+}
+.al .al-list .ds-metrics [data-slot="card"]:nth-child(2):before {
+  background: #fcebe9;
+  color: #943b3b;
+}
+.al-list .ds-note.warning {
+  min-height: 72px;
+  margin: 16px 0;
+}
+.al .ds-row > a[data-slot] {
+  height: 44px;
+  width: min(100%, 286px);
+}
+.al-table b {
+  font-weight: 600;
+}
+.al .al-table td {
+  color: #56645b;
+}
+.al .al-table td:nth-child(2) {
+  width: 24%;
+  color: #18251e;
+}
+.al .al-table td:nth-child(3) {
+  width: 19%;
+}
+.al .al-table td:last-child {
+  width: 12%;
+}
+.al-priority {
+  display: inline-block;
+  border-radius: 18px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 550;
+  min-width: 100px;
+  white-space: nowrap;
+}
+.al-priority:before {
+  content: "●";
+  font-size: 9px;
+  margin-right: 7px;
+}
+.al-priority.danger {
+  color: #903737;
+  background: #fcebea;
+}
+.al-priority.caution {
+  color: #825410;
+  background: #fff4e3;
+}
+.al-priority.info {
+  color: #225780;
+  background: #eaf3fc;
+}
+.al .al-detail h2 {
+  font-size: 23px;
+}
+.al .ds-metrics {
+  margin: 26px 0 18px;
+}
+.al .al-list .ds-metrics {
+  margin: 0;
+}
+.al .ds-metrics strong.long {
+  font-size: 16px;
+}
+.al .ds-grid {
+  grid-template-columns: 1.69fr 1fr;
+  gap: 18px;
+  min-height: 246px;
+}
+.al .ds-grid dl {
+  grid-template-columns: 36% 1fr;
+  gap: 27px 5px;
+  margin-top: 16px;
+}
+.al .ds-grid [data-slot] > b,
+.al-ok,
+.al-table small {
+  color: #185b36;
+  font-weight: 550;
+}
+.al .ds-grid .ds-note {
+  min-height: 84px;
+  padding: 14px;
+}
+.al .ds-grid .ds-note b {
+  font-size: 12px;
+}
+.al-note,
+.al-log p,
+.al-evidence dd {
+  white-space: pre-wrap;
+}
+.al-note {
+  color: #5d6a61;
+}
+.al .al-proof,
+.al .al-controls,
+.al .al-checks,
+.al .al-evidence,
+.al .al-form,
+.al .al-log [data-slot="card"] {
+  padding: 18px;
+  margin: 18px 0;
+}
+.al-proof p,
+.al-log p {
+  margin: 14px 0;
+}
+.al-proof .ds-note {
+  margin: 26px 0 0;
+  min-height: 62px;
+}
+.al-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 16px 0;
+}
+.al-buttons [data-slot="button"]:only-child {
+  grid-column: 1/-1;
+}
+.al .al-buttons [data-slot="button"],
+.al [data-slot="button"].al-wide,
+.al-net > a[data-slot] {
+  height: auto;
+  min-height: 45px;
+  text-align: center;
+  white-space: normal;
+}
+.al .al-buttons a[data-slot] {
+  background: white;
+}
+.al .al-wide {
+  width: 100%;
+  margin: 10px 0 18px;
+}
+.al a.al-primary[data-slot],
+.al button.al-primary[data-slot],
+.al-modal .al-buttons button:last-child {
+  background: #207747;
+  color: white;
+}
+.al button.al-primary[data-slot]:disabled {
+  opacity: 1;
+  background: #e5ebe6;
+  color: #58645d;
+}
+.al-net .ds-metrics [data-slot="card"] {
+  padding: 16px;
+}
+.al-net .ds-metrics .ds-note {
+  padding: 10px 12px;
+  font-weight: 550;
+  margin: 16px 0 20px;
+}
+.al-net > .warning,
+.al-close > .warning {
+  min-height: 92px;
+  margin: 22px 0 18px;
+}
+.al-net > a[data-slot]:last-child {
+  width: min(100%, 530px);
+}
+.al-controls ol {
+  list-style: none;
+  counter-reset: controls;
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.al-controls li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #54645b;
+}
+.al-controls li:before {
+  counter-increment: controls;
+  content: counter(controls);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #185b36;
+  flex-shrink: 0;
+}
+.al .al-checks table {
+  margin: 20px 0 8px;
+}
+.al-checks thead {
+  display: none;
+}
+.al-checks tr:nth-child(even) {
+  background: #f8faf8;
+}
+.al .al-checks td {
+  border: 0;
+  height: 46px;
+  color: #506257;
+}
+.al .al-checks td:first-child {
+  width: 25%;
+  font-weight: 550;
+  color: #1b2821;
+}
+.al .al-checks td:nth-child(2) {
+  width: 60%;
+}
+.al-pending {
+  color: #815314;
+}
+.al-evidence dl {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.al-evidence dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.al-evidence small,
+.al-log small {
+  margin-top: 6px;
+}
+.al .al-form {
+  display: grid;
+  gap: 12px;
+}
+.al-form label,
+.al-modal label {
+  font-size: 13px;
+  font-weight: 550;
+  display: block;
+  margin: 0 0 7px;
+}
+.al-form textarea,
+.al-modal textarea,
+.al-modal select,
+.al-form select {
+  width: 100%;
+  border-radius: 8px;
+  background: white;
+  color: #18251e;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  font-family: "Inter Variable", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  min-width: 0;
+  padding: 10px 12px;
+  display: block;
+}
+.al-modal select,
+.al-form select {
+  padding: 0 32px 0 12px;
+  height: 40px;
+}
+.al-modal [data-slot="native-select-wrapper"],
+.al-form [data-slot="native-select-wrapper"] {
+  width: 100%;
+  min-width: 0;
+}
+.al-modal[data-slot] {
+  width: min(510px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 18px;
+  background: white;
+  color: #18251e;
+}
+.al-modal h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.al-modal p {
+  font-size: 13px;
+  color: #56645c;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.al-modal form {
+  display: grid;
+  gap: 15px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  margin: 18px 0 0;
+  padding: 0;
+  max-width: none;
+  width: 100%;
+}
+.al-modal .al-buttons {
+  gap: 10px;
+  margin: 0;
+}
+.al-modal .al-buttons button {
+  border: 1px solid var(--border);
+  background: #f5f8f5;
+  color: #213d2e;
+  font-size: 13px;
+  height: 44px;
+  white-space: normal;
+  padding: 4px 10px;
+}
+@media (max-width: 1120px) {
+  .al .ds-chips button {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 820px) {
+  .al .al-list .ds-metrics [data-slot="card"] {
+    min-height: 58px;
+  }
+  .al .al-table tr td:nth-child(n),
+  .al .al-checks tr td:nth-child(n) {
+    width: 100%;
+    height: auto;
+  }
+  .al .ds-chips button {
+    padding-inline: 8px;
+  }
+  .al .ds-row > a[data-slot] {
+    width: 100%;
+  }
+  .al .ds-grid,
+  .al .al-buttons {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .al-net .ds-metrics [data-slot="card"] {
+    display: block;
+  }
+  .al-net .ds-metrics .ds-note {
+    margin: 10px 0;
+  }
+  .al-net .ds-metrics small:last-child {
+    display: block;
+  }
+  .al-modal[data-slot] {
+    padding: 16px;
+  }
+  .al .al-checks,
+  .al .al-form {
+    padding: 12px;
+  }
+  .al .al-checks tr {
+    padding: 10px 0;
+  }
+  .al-form select {
+    font-size: 12px;
+  }
+}

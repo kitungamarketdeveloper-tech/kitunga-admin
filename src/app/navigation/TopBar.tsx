@@ -101,11 +101,13 @@ export function TopBar({
           </div>
         )}
       </div>
-      <Button asChild className="bell">
-        <a href="#/alertes" aria-label="Alertes" onClick={() => set(null)}>
-          <Bell />
-        </a>
-      </Button>
+      {links.some(([key]) => key === "alertes") && (
+        <Button asChild className="bell">
+          <a href="#/alertes" aria-label="Alertes" onClick={() => set(null)}>
+            <Bell />
+          </a>
+        </Button>
+      )}
       <Button
         className="account"
         aria-expanded={panel === "account"}

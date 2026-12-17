@@ -18,6 +18,9 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Alerts = lazy(() =>
+  import("../../features/alerts").then((m) => ({ default: m.Alerts })),
+);
 const RiderPay = lazy(() =>
   import("../../features/rider-pay").then((m) => ({ default: m.RiderPay })),
 );
@@ -179,7 +182,18 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "remunerations" ? (
+        {id === "alertes" ? (
+          <Suspense fallback={<article>Chargement des alertes…</article>}>
+            <Alerts
+              hash={hash}
+              can={can}
+              actor={
+                [user.firstName, user.lastName].join(" ").trim() ||
+                "Administrateur"
+              }
+            />
+          </Suspense>
+        ) : id === "remunerations" ? (
           <Suspense fallback={<article>Chargement des rémunérations…</article>}>
             <RiderPay
               hash={hash}
