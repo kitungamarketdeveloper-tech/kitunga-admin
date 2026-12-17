@@ -36,3 +36,9 @@ jobs:
       - name: Production build
         if: always() && steps.deps.outcome == 'success'
         run: npm run build
+      - name: Build runtime image
+        if: success()
+        run: docker build -t kitunga-admin:ci .
+      - name: Runtime container smoke test
+        if: success()
+        run: node scripts/smoke-docker.mjs

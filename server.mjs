@@ -1,11 +1,19 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
-const base = (process.env.API_BASE || "http://localhost:3000/api/v1").replace(
-  /\/$/,
-  "",
-);
 const secure = process.env.NODE_ENV === "production";
+const rawBase = process.env.API_BASE || (secure ? "" : "http://localhost:3000/api/v1");
+function validBase(raw) {
+  try {
+    const u = new URL(raw);
+    if (!["http:", "https:"].includes(u.protocol) || !u.hostname || u.username || u.password || u.search || u.hash) throw Error();
+    if (secure && u.pathname.replace(/\/$/, "") !== "/api/v1") throw Error();
+    return u.href.replace(/\/$/, "");
+  } catch { throw new Error("API_BASE must be a valid backend URL; production requires /api/v1"); }
+}
+const base = validBase(rawBase);
+const port = Number(process.env.PORT || 8080);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 const cookie = secure ? "__Host-kitunga" : "kitunga";
 const sessions = new Map();
 const auth = "/auth/admin/";
@@ -452,8 +460,26 @@ createServer(async (req, res) => {
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (secure) res.setHeader("Strict-Transport-Security","max-age=31536000");
   try {
     const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/health/live" || url.pathname === "/health/ready") {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "application/json");
+      if (req.method !== "GET" && req.method !== "HEAD") { res.setHeader("Allow","GET, HEAD"); res.writeHead(405); return res.end(); }
+      let ready = true;
+      if (url.pathname.endsWith("/ready")) {
+        try {
+          await readFile(new URL("./dist/index.html", import.meta.url));
+          const upstream = await fetch(base + "/health/ready", { redirect: "error", signal: AbortSignal.timeout(4000) });
+          ready = upstream.ok && (await upstream.json()).status === "ready";
+        } catch { ready = false; }
+      }
+      res.writeHead(ready ? 200 : 503);
+      return res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: ready ? (url.pathname.endsWith("/ready") ? "ready" : "ok") : "unavailable", service: "kitunga-admin" }));
+    }
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     const file = url.pathname === "/" ? "/index.html" : url.pathname;
     if (
@@ -481,4 +507,4 @@ createServer(async (req, res) => {
     res.writeHead(502);
     res.end();
   }
-}).listen(Number(process.env.PORT || 8080));
+}).listen(port, "0.0.0.0");

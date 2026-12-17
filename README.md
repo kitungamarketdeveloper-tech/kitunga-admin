@@ -1,6 +1,6 @@
 # Kitunga Market · Administration
 
-Version 0.1.0-alpha.5. Client React et TypeScript pour le backend Kitunga alpha.51. Cette première livraison couvre les accès administrateurs et les deux registres de sécurité. 
+Version 0.1.0-alpha.5. Client React et TypeScript pour le backend Kitunga alpha.51. Les 13 modules du backoffice sont raccordés au backend ; la recette de staging reste obligatoire. 
 
 ## Démarrage local
 
@@ -51,3 +51,6 @@ Application monopage React + TypeScript compilée avec Vite. Le navigateur assur
 Redux Toolkit centralise la session dans src/app/store.ts et src/shared/session/session.ts. RTK Query gère les données distantes via baseApi. Ajouter les nouvelles routes avec injectEndpoints et utiliser les hooks générés dans les composants. Les mutations de la médiathèque invalident les données concernées. La fermeture de session vide le cache. Les champs de formulaires et les secrets temporaires restent locaux. Les aperçus A14 ne sollicitent pas le backend.
 
 La [politique d’architecture React](docs/architecture.md) définit les règles de contribution. Lancer `npm run check` avant publication.
+
+## Dokploy et disponibilité
+Voir [guide de déploiement](docs/deployment/dokploy.md). En production, API_BASE est obligatoire et doit se terminer par /api/v1. /health/live contrôle le processus ; /health/ready vérifie la compilation statique et la disponibilité PostgreSQL/Redis via le backend. Les sondes ne divulguent pas la configuration.
