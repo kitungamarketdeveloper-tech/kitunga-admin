@@ -1,14 +1,18 @@
+import { useState } from "react";
+import { dashboardApi } from "../api/dashboardApi";
+import { summary, today, money } from "../model/orders";
+import { Period } from "../components/Period";
+import { Activity } from "../components/Activity";
+import { RecentOrders } from "../components/RecentOrders";
 import {
   ShoppingBag,
   ShieldCheck,
   Package,
   Files,
   Calendar,
-  Search,
-  ChevronDown,
 } from "lucide-react";
 import { Button } from "../../../shared/ui/button";
-import { Input } from "../../../shared/ui/input";
+
 import { Card } from "../../../shared/ui/card";
 import "../dashboard.css";
 const metrics = [
@@ -23,6 +27,29 @@ const rules = [
   ["Fonds en séquestre", "Aucune libération sans autorisation", Files],
 ] as const;
 export function DashboardPage() {
+  const [days, period] = useState(7);
+  const day = today();
+  const {
+    currentData: orders,
+    isError,
+    refetch,
+  } = dashboardApi.useDashboardOrdersQuery(day);
+  if (isError)
+    return (
+      <article>
+        <p role="alert">Impossible de charger les commandes.</p>
+        <Button onClick={() => refetch()}>Réessayer</Button>
+      </article>
+    );
+  if (!orders)
+    return <article role="status">Chargement du tableau de bord…</article>;
+  const stats = summary(orders, day, days);
+  const values = [
+    stats.count,
+    money(stats.held),
+    stats.deliveries,
+    stats.disputes,
+  ];
   return (
     <div className="overview">
       <div className="overview-head">
@@ -30,33 +57,34 @@ export function DashboardPage() {
           <h1>Tableau de bord</h1>
           <small>Vue d’ensemble des opérations KITUNGA Market</small>
         </div>
-        <Button disabled>
+        <div className="period-control">
           <Calendar />
-          Période
-        </Button>
+          <Period
+            label="Période des indicateurs"
+            value={days}
+            onChange={period}
+          />
+        </div>
       </div>
       <div className="overview-body">
-        <h2>Indicateurs clés</h2>
+        <h2>
+          Indicateurs clés
+          {import.meta.env.DEV && orders.length > 0 && (
+            <span>Données simulées</span>
+          )}
+        </h2>
         <div className="metrics">
-          {metrics.map(([label, Icon]) => (
+          {metrics.map(([label, Icon], index) => (
             <Card key={label}>
               <Icon />
-              {label}
-              <b>—</b>
+              {index === 0 && days !== 1 ? "Commandes" : label}
+              <b>{orders.length ? values[index] : "—"}</b>
+              {index === 2 && orders.length > 0 && <small>Terminées</small>}
             </Card>
           ))}
         </div>
         <div className="monitoring">
-          <Card>
-            <h3>Activité des commandes</h3>
-            <small>Visualisation des commandes par période</small>
-            <div className="chart-empty">
-              <span>Aucune donnée à afficher pour cette période</span>
-            </div>
-            <small>
-              Les métriques seront affichées après connexion aux services.
-            </small>
-          </Card>
+          <Activity series={stats.activity} total={stats.count} />
           <Card>
             <h3>Points de vigilance</h3>
             <small>Règles et contrôles essentiels</small>
@@ -71,44 +99,7 @@ export function DashboardPage() {
             ))}
           </Card>
         </div>
-        <Card className="overview-filters">
-          <div>
-            <Search />
-            <Input
-              disabled
-              aria-label="Recherche dans les commandes"
-              placeholder="Rechercher une référence, un nom…"
-            />
-          </div>
-          {["Statut", "Période"].map((label) => (
-            <Button key={label} disabled>
-              {label}
-              <ChevronDown />
-            </Button>
-          ))}
-        </Card>
-        <Card className="recent">
-          <div>
-            <h3>Commandes récentes</h3>
-            <small>Aucune donnée connectée</small>
-          </div>
-          <div className="recent-columns">
-            {[
-              "Référence",
-              "Acheteur",
-              "Montant",
-              "Statut",
-              "Livraison",
-              "Actions",
-            ].map((k) => (
-              <span key={k}>{k}</span>
-            ))}
-          </div>
-          <h3>Aucune commande à afficher</h3>
-          <small>
-            Les données apparaîtront après connexion à l’API KITUNGA.
-          </small>
-        </Card>
+        <RecentOrders day={day} orders={orders} />
       </div>
     </div>
   );
