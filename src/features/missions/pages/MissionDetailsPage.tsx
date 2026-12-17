@@ -6,7 +6,7 @@ import { missionsApi } from "../api/missionsApi";
 import { states, date, revocable, isMissionId, findMissionId } from "../model/live";
 import { LiveTracking } from "../components/LiveTracking";
 
-export function MissionDetailsPage({ reference, canAssign, canLocate, canReadOrders }: { reference: string; canAssign: boolean; canLocate: boolean; canReadOrders: boolean }) {
+export function MissionDetailsPage({ reference, canAssign, canPay, canLocate, canReadOrders }: { reference: string; canAssign: boolean; canPay: boolean; canLocate: boolean; canReadOrders: boolean }) {
  const direct = isMissionId(reference);
  const lookup = missionsApi.useMissionLookupQuery(reference, { skip: direct || !canReadOrders });
  const id = direct ? reference : findMissionId(lookup.currentData?.items ?? [], reference);
@@ -36,6 +36,7 @@ export function MissionDetailsPage({ reference, canAssign, canLocate, canReadOrd
       <p>Affectation : {date(data.assignedAt)} · Clôture : {date(data.closedAt)}</p>
       <p>État financier : {data.paymentStatus} · Préparation : {data.preparationStatus ?? "—"}</p>
       {canReadOrders && <a href={"#/commandes/" + data.orderReference}>Consulter la commande</a>}
+      {canPay && data.status==="DELIVERED" && <p><a href={"#/remunerations?mission="+data.id}>Examiner la rémunération de la mission</a></p>}
      </Card>
      <Card className="live-mission-section"><h3>Historique de la mission</h3>
       <ol className="mission-steps">{data.events.map(event => <li key={event.revision}><div><b>{event.action}</b><small>{date(event.createdAt)} {event.reason ?? ""}</small></div></li>)}</ol>
