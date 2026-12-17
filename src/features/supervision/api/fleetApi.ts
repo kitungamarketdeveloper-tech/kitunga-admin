@@ -2,9 +2,11 @@ import { baseApi } from "../../../shared/api/baseApi";
 import type { FleetPage } from "../model/fleet";
 import type { FleetStreamState } from "../model/stream";
 import { connectFleetStream } from "./fleetStream";
+import type { FleetMapConfig } from "../model/map";
 
 export const fleetApi = baseApi.injectEndpoints({
   endpoints: build => ({
+    mapConfig: build.query<FleetMapConfig, void>({ query: () => 'admin/tracking/map/config' }),
     fleet: build.query<FleetPage, string | undefined>({
       query: after => ({ url: "admin/tracking/fleet", params: after ? { after } : undefined }),
     }),

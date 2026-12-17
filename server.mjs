@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { authenticatedRequest } from "./server/authenticated-request.mjs";
 import { createFleetRelay } from "./server/fleet-relay.mjs";
+import { createFleetMap } from "./server/fleet-map.mjs";
 const secure = process.env.NODE_ENV === "production";
 const rawBase = process.env.API_BASE || (secure ? "" : "http://localhost:3000/api/v1");
 function validBase(raw) {
@@ -430,19 +431,19 @@ async function api(req, res, url) {
   if (result.status === 401) sessions.delete(id);
   send(result.status, result.data);
 }
-const relay = createFleetRelay({
-  base, sessions, cookieName: cookie,
-  authenticate: (id, session, agent) => authenticatedRequest({
+const authenticateAdmin = (id, session, agent) => authenticatedRequest({
     session,
     run: token => call(auth + "me", undefined, token, agent),
     refresh: refreshToken => call(auth + "refresh", JSON.stringify({ refreshToken }), null, agent),
     invalidate: () => { if (sessions.get(id) === session) sessions.delete(id); },
-  }),
-});
+  });
+const relay = createFleetRelay({ base, sessions, cookieName: cookie, authenticate: authenticateAdmin });
+const mapRequest = createFleetMap({ rawBase: process.env.MAP_TILE_BASE, sessions, cookieName: cookie, authenticate: authenticateAdmin });
 const types = {
   html: "text/html; charset=utf-8",
   css: "text/css",
   js: "text/javascript",
+  mjs: "text/javascript",
   woff2: "font/woff2",
   svg: "image/svg+xml",
 };
@@ -450,7 +451,7 @@ createServer(async (req, res) => {
   const nonce = randomBytes(18).toString("base64");
   res.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; style-src 'self' 'nonce-${nonce}'; img-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'`,
+    `default-src 'self'; style-src 'self' 'nonce-${nonce}'; img-src 'self' https: data: blob:; worker-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'`,
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -474,12 +475,13 @@ createServer(async (req, res) => {
       res.writeHead(ready ? 200 : 503);
       return res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: ready ? (url.pathname.endsWith("/ready") ? "ready" : "ok") : "unavailable", service: "kitunga-admin" }));
     }
+    if (url.pathname.startsWith("/api/admin/tracking/map/")) return await mapRequest(req, res, url);
     if (url.pathname === "/api/admin/tracking/live") return await relay(req, res, url);
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     const file = url.pathname === "/" ? "/index.html" : url.pathname;
     if (
       file !== "/index.html" &&
-      !/^\/assets\/[\w.-]+\.(css|js|woff2|svg)$/.test(file)
+      !/^\/assets\/[\w.-]+\.(css|js|mjs|woff2|svg)$/.test(file)
     ) {
       res.writeHead(404);
       return res.end();

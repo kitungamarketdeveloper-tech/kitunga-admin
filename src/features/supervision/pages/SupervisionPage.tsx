@@ -6,10 +6,12 @@ import { Button } from "../../../shared/ui/button";
 import { FleetMetrics } from "../components/FleetMetrics";
 import { FleetRegister } from "../components/FleetRegister";
 import { FleetConnection } from "../components/FleetConnection";
+import { FleetMapPanel } from "../components/FleetMapPanel";
 
 export function SupervisionPage() {
   const fleet = useFleetSupervision();
   const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zone, setZone] = useState("");
   const items = fleet.data?.items ?? [];
   const term = search.trim().toLowerCase();
@@ -18,6 +20,7 @@ export function SupervisionPage() {
     [mission.reference, mission.riderId, mission.status].some(value => value.toLowerCase().includes(term)),
   );
   const live = items.filter(mission => fresh(mission, fleet.now)).length;
+  const selected = filtered.find(mission => mission.id === selectedId && fresh(mission, fleet.now));
 
   function changeMode(mode: "live" | "register") {
     fleet.changeMode(mode);
@@ -40,6 +43,12 @@ export function SupervisionPage() {
         <p role="status">Couverture partielle : d'autres missions sont disponibles dans le registre paginé.</p>
       )}
       {fleet.data && <FleetMetrics total={items.length} live={live} />}
+      <FleetMapPanel items={filtered} now={fleet.now} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+      {selected && <Card><CardContent className="flex flex-wrap items-center gap-3">
+        <strong>{selected.reference}</strong><span>{selected.zoneCode} · {selected.status}</span>
+        <Button asChild size="sm"><a href={"#/missions/" + selected.id}>Détail de la mission</a></Button>
+        <Button size="sm" variant="outline" onClick={() => setSelectedId(null)}>Fermer</Button>
+      </CardContent></Card>}
       <Card>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap items-end gap-3">
