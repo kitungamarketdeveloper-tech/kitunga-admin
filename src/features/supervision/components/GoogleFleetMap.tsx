@@ -13,6 +13,7 @@ type Props = {
   onSelect: (id: string) => void;
   onReady: (ready: boolean) => void;
   routePath?: MapPoint[];
+  historyPaths: MapPoint[][];
 };
 
 type Marker = {
@@ -25,6 +26,7 @@ type Instance = {
   markers: google.maps.MarkerLibrary;
   line: google.maps.Polyline;
   points: Map<string, Marker>;
+  historyLines: google.maps.Polyline[];
 };
 
 function removeMarker(marker: Marker) {
@@ -41,7 +43,7 @@ function fit(instance: Instance) {
   } else instance.map.fitBounds(bounds, 48);
 }
 
-export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onReady, routePath }: Props) {
+export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onReady, routePath, historyPaths }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const select = useRef(onSelect);
   const [instance, setInstance] = useState<Instance | null>(null);
@@ -73,6 +75,8 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
         for (const marker of current.points.values()) removeMarker(marker);
         current.points.clear();
         current.line.setMap(null);
+        for (const line of current.historyLines) line.setMap(null);
+        current.historyLines = [];
         google.maps.event.clearInstanceListeners(current.map);
         current = undefined;
       }
@@ -99,7 +103,7 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
       const line = new maps.Polyline({
         strokeColor: "#2563eb", strokeOpacity: 0.9, strokeWeight: 5, clickable: false,
       });
-      current = { map, markers, line, points: new Map() };
+      current = { map, markers, line, points: new Map(), historyLines: [] };
       idle = map.addListener("idle", () => {
         if (!active || !current) return;
         if (timer !== undefined) clearTimeout(timer);
@@ -171,12 +175,31 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
     return () => { instance.line.setMap(null); };
   }, [instance, routePath]);
 
+  useEffect(() => {
+    if (!instance) return;
+    const lines = historyPaths.map(path => new google.maps.Polyline({ map: instance.map, path, strokeColor: "#15803d", strokeOpacity: 0.9, strokeWeight: 4, clickable: false }));
+    instance.historyLines = lines;
+    return () => { for (const line of lines) line.setMap(null); instance.historyLines = []; };
+  }, [instance, historyPaths]);
+
   return (
     <section className="grid gap-2" aria-label="Carte Google Maps des livraisons">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <p className="text-sm text-muted-foreground">{points.length} positions GPS récentes</p>
-        <Button size="sm" variant="outline" disabled={!instance || !points.length} onClick={() => { if (instance) fit(instance); }}>Recentrer</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!instance || !points.length} onClick={() => { if (instance) fit(instance); }}>Recentrer</Button>
+          {historyPaths.length > 0 && <Button size="sm" variant="outline" disabled={!instance} onClick={() => {
+            if (!instance) return;
+            const bounds = new google.maps.LatLngBounds();
+            for (const path of historyPaths) for (const point of path) bounds.extend(point);
+            instance.map.fitBounds(bounds, 48);
+          }}>Cadrer le parcours GPS</Button>}
+        </div>
       </div>
+      {(!!routePath?.length || historyPaths.length > 0) && <div className="flex flex-wrap gap-4 text-xs">
+        {!!routePath?.length && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-blue-600" />Itinéraire prévu (Google)</span>}
+        {historyPaths.length > 0 && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-green-700" />Parcours GPS enregistré</span>}
+      </div>}
       {error ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
         Google Maps indisponible. Vérifiez les clés, la facturation, la connexion et la politique de sécurité.
         <Button size="sm" variant="outline" onClick={() => retry(value => value + 1)}>Réessayer</Button>

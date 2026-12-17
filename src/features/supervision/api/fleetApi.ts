@@ -4,10 +4,15 @@ import type { FleetStreamState } from "../model/stream";
 import { connectFleetStream } from "./fleetStream";
 import type { MapConfig } from "../model/map";
 import type { MissionRouteResult } from "../model/route";
+import { HISTORY_PAGE_SIZE, parseHistoryPage, type HistoryPage } from "../model/history";
 
 export const fleetApi = baseApi.injectEndpoints({
   endpoints: build => ({
     mapConfig: build.query<MapConfig, void>({ query: () => "admin/tracking/map/config" }),
+    readMissionHistory: build.mutation<HistoryPage, { id: string; before?: string }>({
+      query: ({ id, before }) => ({ url: "admin/missions/" + id + "/tracking/history", params: { limit: HISTORY_PAGE_SIZE, ...(before ? { before } : {}) } }),
+      transformResponse: (value: unknown, _meta, arg) => parseHistoryPage(value, arg.before),
+    }),
     calculateMissionRoute: build.mutation<MissionRouteResult, string>({
       query: id => ({ url: "admin/missions/" + id + "/route", method: "POST", body: {} }),
     }),
