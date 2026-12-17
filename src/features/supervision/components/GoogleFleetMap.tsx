@@ -14,6 +14,7 @@ type Props = {
   onReady: (ready: boolean) => void;
   routePath?: MapPoint[];
   historyPaths: MapPoint[][];
+  replayPoint?: MapPoint;
 };
 
 type Marker = {
@@ -27,6 +28,7 @@ type Instance = {
   line: google.maps.Polyline;
   points: Map<string, Marker>;
   historyLines: google.maps.Polyline[];
+  replayMarker?: google.maps.marker.AdvancedMarkerElement;
 };
 
 function removeMarker(marker: Marker) {
@@ -43,7 +45,7 @@ function fit(instance: Instance) {
   } else instance.map.fitBounds(bounds, 48);
 }
 
-export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onReady, routePath, historyPaths }: Props) {
+export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onReady, routePath, historyPaths, replayPoint }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const select = useRef(onSelect);
   const [instance, setInstance] = useState<Instance | null>(null);
@@ -77,6 +79,7 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
         current.line.setMap(null);
         for (const line of current.historyLines) line.setMap(null);
         current.historyLines = [];
+        if (current.replayMarker) current.replayMarker.map = null;
         google.maps.event.clearInstanceListeners(current.map);
         current = undefined;
       }
@@ -182,6 +185,24 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
     return () => { for (const line of lines) line.setMap(null); instance.historyLines = []; };
   }, [instance, historyPaths]);
 
+  useEffect(() => {
+    if (!instance) return;
+    if (!replayPoint) {
+      if (instance.replayMarker) instance.replayMarker.map = null;
+      return;
+    }
+    if (!instance.replayMarker) {
+      const pin = new instance.markers.PinElement({ background: "#b45309", borderColor: "#78350f", glyphColor: "#fff" });
+      instance.replayMarker = new instance.markers.AdvancedMarkerElement({
+        position: replayPoint, map: instance.map, title: "Relecture GPS (historique)", zIndex: 2000, content: pin.element,
+      });
+    } else {
+      instance.replayMarker.position = replayPoint;
+      instance.replayMarker.map = instance.map;
+    }
+    return () => { if (instance.replayMarker) instance.replayMarker.map = null; };
+  }, [instance, replayPoint]);
+
   return (
     <section className="grid gap-2" aria-label="Carte Google Maps des livraisons">
       <div className="flex flex-wrap justify-between items-center gap-2">
@@ -199,6 +220,7 @@ export function GoogleFleetMap({ config, items, now, selectedId, onSelect, onRea
       {(!!routePath?.length || historyPaths.length > 0) && <div className="flex flex-wrap gap-4 text-xs">
         {!!routePath?.length && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-blue-600" />Itinéraire prévu (Google)</span>}
         {historyPaths.length > 0 && <span className="flex items-center gap-2"><span className="h-1 w-5 bg-green-700" />Parcours GPS enregistré</span>}
+        {replayPoint && <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-amber-700" />Position historique</span>}
       </div>}
       {error ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
         Google Maps indisponible. Vérifiez les clés, la facturation, la connexion et la politique de sécurité.
