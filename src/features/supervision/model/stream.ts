@@ -35,12 +35,12 @@ export function parseSnapshot(raw: string): FleetPage | null {
             !Number.isFinite(p.longitude) || Math.abs(p.longitude) > 180 ||
             !(p.accuracy === null || typeof p.accuracy === "number" && Number.isFinite(p.accuracy) && p.accuracy >= 0) ||
             !date(p.observedAt) || !date(p.receivedAt) || p.approximate !== false) return null;
-      } else if (!["STALE", "UNAVAILABLE"].includes(String(mission.locationStatus)) ||
+      } else if ((mission.locationStatus !== "STALE" && mission.locationStatus !== "UNAVAILABLE") ||
           mission.location !== null) return null;
     }
     if (value.nextAfter !== null &&
         (value.items.length !== 1000 || value.items.at(-1)?.id !== value.nextAfter)) return null;
-    return value as FleetPage;
+    return { asOf: value.asOf, items: value.items as FleetPage['items'], nextAfter: value.nextAfter };
   } catch {
     return null;
   }
