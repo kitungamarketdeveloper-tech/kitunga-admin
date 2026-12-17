@@ -6,6 +6,9 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   let count = 0;
+  const uid = "01234567-abcd-4000-8000-123456789abc";
+  const personal = "auth/sessions/" + uid + "/revoke";
+  const administrative = "admin/users/" + uid + "/sessions/" + uid + "/revoke";
   const upstream = createServer((req, res) => {
     const path = req.url;
     if (path.endsWith("/logout")) {
@@ -41,6 +44,18 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       );
       return;
     }
+    if (path === "/" + personal && req.method === "POST") {
+      res.writeHead(204);
+      return res.end();
+    }
+    if (path === "/" + administrative && req.method === "POST") {
+      let data = "";
+      req.on("data", (chunk) => (data += chunk));
+      req.on("end", () => res.end(data));
+      return;
+    }
+    if (path.startsWith("/admin/audit"))
+      return res.end(JSON.stringify({ path }));
     if (path.includes("sessions")) {
       res.writeHead(403);
       return res.end();
@@ -62,11 +77,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     upstream.close();
   });
   let cookie = "";
-  const request = (path, method = "GET") =>
+  const request = (path, method = "GET", body = {}) =>
     fetch("http://127.0.0.1:18139/api/" + path, {
       method,
       headers: { cookie, "X-Kitunga": "admin" },
-      body: method === "POST" ? "{}" : undefined,
+      body: method === "POST" ? JSON.stringify(body) : undefined,
     });
   for (let i = 0; i < 50; i++) {
     try {
@@ -112,5 +127,32 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   assert.equal((await request("admin/kyc")).status, 404);
   assert.equal((await request("admin/security/sessions")).status, 403);
   assert.equal((await request("auth/admin/logout", "POST")).status, 204);
+  assert.equal((await request("auth/admin/me")).status, 401);
+
+  cookie = (await request("auth/admin/mfa/verify", "POST")).headers
+    .get("set-cookie")
+    .split(";")[0];
+  for (const path of ["admin/audit?page=2", "admin/audit/" + uid])
+    assert.deepEqual(await (await request(path)).json(), { path: "/" + path });
+  assert.equal((await request("admin/audit/incorrect")).status, 404);
+  assert.equal((await request("admin/audit/" + uid, "POST")).status, 404);
+  assert.equal(
+    (await request(administrative, "POST", { reason: "   " })).status,
+    400,
+  );
+  assert.deepEqual(
+    await (
+      await request(administrative + "?x=1", "POST", {
+        reason: "  Motif test  ",
+        extra: true,
+      })
+    ).json(),
+    { reason: "Motif test" },
+  );
+  assert.equal((await request(personal, "POST")).status, 204);
+  assert.equal((await request("auth/admin/me")).status, 200);
+  const revoked = await request(personal + "?current=1", "POST");
+  assert.equal(revoked.status, 204);
+  assert.match(revoked.headers.get("set-cookie"), /Max-Age=0/);
   assert.equal((await request("auth/admin/me")).status, 401);
 });

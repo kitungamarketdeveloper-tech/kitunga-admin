@@ -1,70 +1,78 @@
-import { states, type Registry } from "../model/types";
-const date = (value: string | null) =>
-  value
-    ? new Date(value).toLocaleString("fr-CD", {
-        timeZone: "Africa/Kinshasa",
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "—";
-export function SessionList({ data }: { data: Registry }) {
-  const s = data.summary;
+import {
+  states,
+  revokeMode,
+  type Registry,
+  type Rights,
+  type SessionRow,
+} from "../model/types";
+import { Button } from "../../../shared/ui/button";
+import { DataTable } from "../../../shared/ui/data-table";
+import { stamp } from "../model/audit";
+export function SessionList({
+  data,
+  rights,
+  select,
+}: {
+  data: Registry;
+  rights: Rights;
+  select: (r: SessionRow) => void;
+}) {
   return (
-    <>
-      <div className="stats">
-        <section>
-          Ma vérification MFA<b>{date(s.mfaVerifiedAt)}</b>
-        </section>
-        <section>
-          Sessions actives<b>{s.activeSessions}</b>dont{" "}
-          {s.verifiedActiveSessions} avec MFA et compte actif
-        </section>
-        <section>
-          Échecs de connexion sur 24 h<b>{s.failedLogins24h}</b>
-        </section>
-      </div>
-      <p>Heure de Kinshasa · {data.total} résultat(s)</p>
-      {data.items.length ? (
-        <section className="scroll">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "Utilisateur",
-                  "Appareil et origine",
-                  "Début",
-                  "Dernière activité",
-                  "État",
-                ].map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((r) => (
-                <tr key={r.id}>
-                  <th>
-                    {r.currentAdminName || r.userId}
-                    {r.current && <small>Session actuelle</small>}
-                    {!r.accountActive && <small>Compte suspendu</small>}
-                  </th>
-                  <td>
-                    <details>
-                      <summary>{r.originIp || "Origine inconnue"}</summary>
-                      {r.userAgent || "Appareil inconnu"}
-                    </details>
-                  </td>
-                  <td>{date(r.createdAt)}</td>
-                  <td>{date(r.lastSeenAt)}</td>
-                  <td>{states[r.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ) : (
-        <section>Aucune session pour cette sélection.</section>
-      )}
-    </>
+    <DataTable
+      caption="Journal des connexions et sessions"
+      data={data.items}
+      empty={
+        <div className="au-empty">
+          <h3>Aucune session pour cette sélection</h3>
+          <small>
+            Seules les sessions transmises par le serveur sont affichées.
+          </small>
+        </div>
+      }
+      columns={[
+        {
+          header: "Utilisateur",
+          cell: ({ row: { original: r } }) => (
+            <div>
+              <b>{r.currentAdminName || r.userId}</b>
+              {r.current && <small>Session actuelle</small>}
+              {!r.accountActive && <small>Compte suspendu</small>}
+            </div>
+          ),
+        },
+        {
+          header: "Appareil / origine",
+          cell: ({ row: { original: r } }) => (
+            <details>
+              <summary>{r.originIp || "Origine inconnue"}</summary>
+              {r.userAgent || "Appareil inconnu"}
+            </details>
+          ),
+        },
+        {
+          header: "Début",
+          cell: ({ row }) => stamp(row.original.createdAt, true),
+        },
+        {
+          header: "Dernière activité",
+          cell: ({ row }) => stamp(row.original.lastSeenAt, true),
+        },
+        {
+          header: "État",
+          cell: ({ row: { original: r } }) => (
+            <span className={"au-badge " + r.status}>{states[r.status]}</span>
+          ),
+        },
+        {
+          header: "Action",
+          cell: ({ row: { original: r } }) =>
+            revokeMode(r, rights) ? (
+              <Button onClick={() => select(r)}>Révoquer</Button>
+            ) : (
+              "—"
+            ),
+        },
+      ]}
+    />
   );
 }

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { LibraryPage, CategoryImagePicker } from "../../features/media";
-import { SessionsPage, PermissionsPage } from "../../features/security";
+
 import { Auth, authApi, type Admin } from "../../features/auth";
 import { OrdersPage, OrderDetailsPage } from "../../features/orders";
 
@@ -13,11 +13,13 @@ import {
   orderReference,
   resolveRoute,
   routes,
-  tools,
 } from "../navigation/routes";
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Security = lazy(() =>
+  import("../../features/security").then((m) => ({ default: m.Security })),
+);
 const Alerts = lazy(() =>
   import("../../features/alerts").then((m) => ({ default: m.Alerts })),
 );
@@ -182,7 +184,20 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "alertes" ? (
+        {["audit", "roles", "sessions"].includes(id) ? (
+          <Suspense fallback={<article>Chargement…</article>}>
+            <Security
+              hash={hash}
+              can={can}
+              userId={user.id}
+              superAdmin={user.superAdmin}
+              onRevoked={() => {
+                history.replaceState(null, "", location.pathname);
+                exit("Votre session a été révoquée.");
+              }}
+            />
+          </Suspense>
+        ) : id === "alertes" ? (
           <Suspense fallback={<article>Chargement des alertes…</article>}>
             <Alerts
               hash={hash}
@@ -300,10 +315,6 @@ export function AdminLayout({
           <article>
             {id === "mediatheque" ? (
               <LibraryPage can={can} />
-            ) : id === "roles" ? (
-              <PermissionsPage />
-            ) : id === "sessions" ? (
-              <SessionsPage />
             ) : (
               <>
                 <h2>{route?.[1] ?? "Page introuvable"}</h2>
@@ -312,18 +323,6 @@ export function AdminLayout({
                     ? "Ce module est en préparation."
                     : "Cette adresse ne correspond à aucune rubrique."}
                 </p>
-                {tools
-                  .filter(
-                    ([key]) =>
-                      allowed(key, can) &&
-                      id === "audit" &&
-                      key !== "mediatheque",
-                  )
-                  .map(([key, label]) => (
-                    <p key={key}>
-                      <a href={"#/" + key}>{label}</a>
-                    </p>
-                  ))}
                 <a href="#/accueil">Retour au tableau de bord</a>
               </>
             )}

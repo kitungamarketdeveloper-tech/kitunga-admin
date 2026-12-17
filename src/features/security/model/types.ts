@@ -18,7 +18,7 @@ export type Registry = {
     activeSessions: number;
     verifiedActiveSessions: number;
     failedLogins24h: number;
-    mfaVerifiedAt: string;
+    mfaVerifiedAt: string | null;
   };
   items: {
     id: string;
@@ -33,3 +33,16 @@ export type Registry = {
     accountActive: boolean;
   }[];
 };
+export type SessionRow = Registry["items"][number];
+export type Rights = {
+  userId: string;
+  superAdmin: boolean;
+  can: (permission: string) => boolean;
+};
+export function revokeMode(row: SessionRow, rights: Rights) {
+  if (row.status !== "ACTIVE") return null;
+  if (row.current || row.userId === rights.userId) return "personal";
+  return rights.superAdmin && rights.can("sessions.revoke")
+    ? "administrative"
+    : null;
+}

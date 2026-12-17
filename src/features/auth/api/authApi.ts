@@ -2,6 +2,7 @@ import { baseApi } from "../../../shared/api/baseApi";
 import { useDispatch } from "react-redux";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 export type Admin = {
+  id: string;
   firstName: string;
   lastName: string;
   permissions: string[];

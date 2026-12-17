@@ -24,6 +24,7 @@ const open = new Set(
 );
 const allowed = new Set([
   auth + "me",
+  "/admin/audit",
   "/admin/security/access-matrix",
   "/admin/security/sessions",
   "/media/library",
@@ -63,10 +64,19 @@ async function api(req, res, url) {
       req.headers["sec-fetch-site"] !== "same-origin")
   )
     return send(403);
+  const uuid = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
   const path = url.pathname.slice(4),
+    auditDetail = new RegExp("^/admin/audit/" + uuid + "$", "i").test(path),
+    personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
+      path,
+    ),
+    administrative = new RegExp(
+      "^/admin/users/" + uuid + "/sessions/" + uuid + "/revoke$",
+      "i",
+    ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload;
+    post = open.has(path) || logout || upload || personal || administrative;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -81,7 +91,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding
         ? "PUT"
-        : allowed.has(path)
+        : allowed.has(path) || auditDetail
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -131,7 +141,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || binding || operator) {
+  if (upload || binding || operator || administrative) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -145,6 +155,20 @@ async function api(req, res, url) {
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (administrative) {
+      try {
+        const { reason } = JSON.parse(payload.toString());
+        if (
+          typeof reason !== "string" ||
+          [...reason.trim()].length < 5 ||
+          [...reason.trim()].length > 500
+        )
+          return send(400);
+        payload = JSON.stringify({ reason: reason.trim() });
+      } catch {
+        return send(400);
+      }
+    }
     if (operator) {
       try {
         const { logoId } = JSON.parse(payload.toString());
@@ -156,7 +180,14 @@ async function api(req, res, url) {
     }
   }
   const run = () =>
-    call(path + url.search, payload, s.accessToken, agent, method, type);
+    call(
+      path + (personal || administrative ? "" : url.search),
+      payload,
+      s.accessToken,
+      agent,
+      method,
+      type,
+    );
   const old = s.accessToken;
   let result = await run();
   if (result.status === 401) {
@@ -180,6 +211,14 @@ async function api(req, res, url) {
       if (status !== 200) return send(status);
     }
     result = await run();
+  }
+  if (
+    personal &&
+    result.status === 204 &&
+    url.searchParams.get("current") === "1"
+  ) {
+    sessions.delete(id);
+    setCookie("", 0);
   }
   if (result.status === 401) sessions.delete(id);
   send(result.status, result.data);
