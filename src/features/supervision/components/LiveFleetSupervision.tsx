@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { fresh } from "../model/fleet";
+import { fleetDiagnostics, matchesSignal, type SignalFilter } from "../model/diagnostics";
 import { useFleetSupervision } from "../model/useFleetSupervision";
 import { Card, CardContent } from "../../../shared/ui/card";
 import { Button } from "../../../shared/ui/button";
-import { FleetMetrics } from "./FleetMetrics";
+import { FleetDiagnostics } from "./FleetDiagnostics";
 import { FleetRegister } from "./FleetRegister";
 import { FleetConnection } from "./FleetConnection";
 import { FleetMapPanel } from "./FleetMapPanel";
@@ -13,13 +13,14 @@ export function LiveFleetSupervision() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zone, setZone] = useState("");
+  const [signal, setSignal] = useState<SignalFilter>("all");
   const items = fleet.data?.items ?? [];
   const term = search.trim().toLowerCase();
   const filtered = items.filter(mission =>
-    (!zone || mission.zoneCode === zone) &&
+    (!zone || mission.zoneCode === zone) && matchesSignal(mission, fleet.now, signal) &&
     [mission.reference, mission.riderId, mission.status].some(value => value.toLowerCase().includes(term)),
   );
-  const live = items.filter(mission => fresh(mission, fleet.now)).length;
+  const diagnostics = fleetDiagnostics(items, fleet.now);
 
   function changeMode(mode: "live" | "register") {
     fleet.changeMode(mode);
@@ -41,7 +42,7 @@ export function LiveFleetSupervision() {
       {fleet.mode === "live" && fleet.data?.nextAfter && (
         <p role="status">Couverture partielle : d'autres missions sont disponibles dans le registre paginé.</p>
       )}
-      {fleet.data && <FleetMetrics total={items.length} live={live} />}
+      {fleet.data && <FleetDiagnostics data={diagnostics} />}
       <FleetMapPanel items={filtered} now={fleet.now} selectedId={selectedId} onSelect={setSelectedId} />
       <Card>
         <CardContent className="grid gap-4">
@@ -53,6 +54,11 @@ export function LiveFleetSupervision() {
               <select className="rounded-md border bg-background p-2" value={zone} onChange={event => setZone(event.target.value)}>
                 <option value="">Toutes</option>
                 {[...new Set(items.map(mission => mission.zoneCode))].sort().map(value => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="grid flex-1 gap-1 text-sm">Signal GPS
+              <select className="rounded-md border bg-background p-2" value={signal} onChange={event => { setSignal(event.target.value as SignalFilter); setSelectedId(null); }}>
+                <option value="all">Tous</option><option value="attention">À vérifier</option><option value="live">Actifs</option><option value="stale">Périmés</option><option value="missing">Indisponibles</option><option value="not-expected">Non attendus</option>
               </select>
             </label>
             {fleet.status !== "live" && <Button onClick={fleet.refresh} disabled={fleet.refreshing}>Actualiser</Button>}
