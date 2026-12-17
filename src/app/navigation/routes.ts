@@ -53,6 +53,7 @@ export const routes = [
 ];
 export type Route = (typeof routes)[number];
 export function allowed(id: string, can: (key: string) => boolean) {
+  if (id === "litiges") return can("disputes.read");
   if (id === "catalogue") return can("catalog.read");
   if (id === "inscriptions") return can("kyc.read");
   if (id === "utilisateurs") return can("users.read");
@@ -63,6 +64,8 @@ export function allowed(id: string, can: (key: string) => boolean) {
   return true;
 }
 export function resolveRoute(hash: string) {
+  if (/^#\/litiges\/(fonds|journal|KT[0-9]{5,}(\?from=fonds)?)$/.test(hash))
+    return routes.find(([id]) => id === "litiges");
   if (/^#\/catalogue\/(unites|produits(\/[a-zA-Z0-9-]+)?)$/.test(hash))
     return routes.find(([id]) => id === "catalogue");
   if (dossierId(hash)) return routes.find(([id]) => id === "inscriptions");

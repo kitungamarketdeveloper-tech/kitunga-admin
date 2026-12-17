@@ -15,7 +15,12 @@ export function OrderDetailsPage({
 }: {
   reference: string;
   canAudit: boolean;
-  backTo: "commandes" | "accueil";
+  backTo:
+    | "commandes"
+    | "accueil"
+    | "litiges"
+    | "litiges/fonds"
+    | `litiges/KT${string}`;
 }) {
   const { currentData, isError, refetch } = ordersApi.useOrdersQuery(today());
   const order = currentData?.find((item) => item.reference === reference);

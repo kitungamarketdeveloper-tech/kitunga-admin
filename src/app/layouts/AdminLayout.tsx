@@ -18,6 +18,9 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Disputes = lazy(() =>
+  import("../../features/disputes").then((m) => ({ default: m.Disputes })),
+);
 const Catalog = lazy(() =>
   import("../../features/catalog").then((m) => ({ default: m.Catalog })),
 );
@@ -47,6 +50,16 @@ export function AdminLayout({
   const account = profileId(hash);
   const mission = missionReference(hash);
   const reference = orderReference(hash);
+  const prior = history.state?.returnHash;
+  const disputeOrigin =
+    reference &&
+    can("disputes.read") &&
+    (prior === "#/litiges" ||
+      prior === "#/litiges/fonds" ||
+      prior === "#/litiges/" + reference ||
+      prior === "#/litiges/" + reference + "?from=fonds")
+      ? prior
+      : undefined;
   const source =
     reference && hash.endsWith("?from=accueil") ? "accueil" : route?.[0];
 
@@ -158,7 +171,29 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "catalogue" ? (
+        {id === "litiges" || disputeOrigin ? (
+          <>
+            <div hidden={!!reference}>
+              <Suspense fallback={<article>Chargement des dossiers…</article>}>
+                <Disputes
+                  hash={disputeOrigin ?? hash}
+                  can={can}
+                  actor={
+                    [user.firstName, user.lastName].join(" ").trim() ||
+                    "Administrateur"
+                  }
+                />
+              </Suspense>
+            </div>
+            {reference && disputeOrigin && (
+              <OrderDetailsPage
+                reference={reference}
+                canAudit={can("audit.read")}
+                backTo={disputeOrigin.slice(2)}
+              />
+            )}
+          </>
+        ) : id === "catalogue" ? (
           <Suspense fallback={<article>Chargement du catalogue…</article>}>
             <Catalog
               hash={hash}

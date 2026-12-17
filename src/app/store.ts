@@ -1,3 +1,4 @@
+import { drafts } from "../shared/disputes/drafts";
 import { decisions } from "../shared/accounts/decisions";
 import {
   configureStore,
@@ -18,6 +19,7 @@ export const store = configureStore({
   reducer: {
     session: session.reducer,
     decisions: decisions.reducer,
+    disputeDrafts: drafts.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefault) =>
