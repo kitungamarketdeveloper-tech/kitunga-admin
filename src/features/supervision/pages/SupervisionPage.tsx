@@ -1,47 +1,49 @@
-import { useEffect, useState } from "react";
-import { fleetApi } from "../api/fleetApi";
+import { useState } from "react";
 import { fresh } from "../model/fleet";
+import { useFleetSupervision } from "../model/useFleetSupervision";
 import { Card, CardContent } from "../../../shared/ui/card";
 import { Button } from "../../../shared/ui/button";
 import { FleetMetrics } from "../components/FleetMetrics";
 import { FleetRegister } from "../components/FleetRegister";
+import { FleetConnection } from "../components/FleetConnection";
 
 export function SupervisionPage() {
-  const [after, setAfter] = useState<string>();
+  const fleet = useFleetSupervision();
   const [search, setSearch] = useState("");
   const [zone, setZone] = useState("");
-  const [now, setNow] = useState(Date.now);
-  const query = fleetApi.useFleetQuery(after, {
-    pollingInterval: 10_000,
-    refetchOnMountOrArgChange: true,
-  });
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const data = query.isError ? undefined : query.currentData;
-  const items = data?.items ?? [];
+  const items = fleet.data?.items ?? [];
   const term = search.trim().toLowerCase();
   const filtered = items.filter(mission =>
     (!zone || mission.zoneCode === zone) &&
     [mission.reference, mission.riderId, mission.status].some(value => value.toLowerCase().includes(term)),
   );
-  const live = items.filter(mission => fresh(mission, now)).length;
+  const live = items.filter(mission => fresh(mission, fleet.now)).length;
+
+  function changeMode(mode: "live" | "register") {
+    fleet.changeMode(mode);
+    setZone("");
+  }
 
   return (
     <section className="grid min-w-0 gap-4">
-      <header>
+      <header className="grid gap-3">
         <h1>Supervision des livraisons</h1>
-        <p className="text-muted-foreground">Actualisation toutes les 10 secondes.</p>
+        <FleetConnection status={fleet.status} asOf={fleet.data?.asOf} />
+        <div className="flex flex-wrap gap-2" aria-label="Mode de supervision">
+          <Button variant={fleet.mode === "live" ? "default" : "outline"} aria-pressed={fleet.mode === "live"} onClick={() => changeMode("live")}>Supervision directe</Button>
+          <Button variant={fleet.mode === "register" ? "default" : "outline"} aria-pressed={fleet.mode === "register"} onClick={() => changeMode("register")}>Registre complet (paginé)</Button>
+        </div>
       </header>
-      {query.isError && <p role="alert">Supervision indisponible. Les anciennes positions sont masquées.</p>}
-      <FleetMetrics total={items.length} live={live} />
+      {fleet.status === "error" && <p role="alert">Supervision indisponible. Les anciennes positions sont masquées.</p>}
+      {fleet.status === "fallback" && <p className="text-sm text-muted-foreground">Flux direct en reconnexion. Consultation REST toutes les 10 secondes, limitée à la première page.</p>}
+      {fleet.mode === "live" && fleet.data?.nextAfter && (
+        <p role="status">Couverture partielle : d'autres missions sont disponibles dans le registre paginé.</p>
+      )}
+      {fleet.data && <FleetMetrics total={items.length} live={live} />}
       <Card>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="grid flex-1 gap-1 text-sm">Recherche
+            <label className="grid flex-1 gap-1 text-sm">Recherche dans la vue
               <input className="rounded-md border bg-background p-2" value={search} onChange={event => setSearch(event.target.value)} placeholder="Référence, Rider, statut" />
             </label>
             <label className="grid flex-1 gap-1 text-sm">Zone
@@ -50,16 +52,13 @@ export function SupervisionPage() {
                 {[...new Set(items.map(mission => mission.zoneCode))].sort().map(value => <option key={value}>{value}</option>)}
               </select>
             </label>
-            <Button onClick={() => void query.refetch()} disabled={query.isFetching}>Actualiser</Button>
+            {fleet.status !== "live" && <Button onClick={fleet.refresh} disabled={fleet.refreshing}>Actualiser</Button>}
           </div>
-          <p role="status" className="text-sm text-muted-foreground">
-            {query.isFetching ? "Actualisation…" : data ? "Dernière réponse : " + new Date(data.asOf).toLocaleTimeString("fr-CD", { timeZone: "Africa/Kinshasa" }) : "En attente de données"}
-          </p>
-          <FleetRegister items={filtered} now={now} />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!after} onClick={() => { setAfter(undefined); setZone(""); }}>Première page</Button>
-            <Button disabled={!data?.nextAfter || query.isFetching} onClick={() => { setAfter(data?.nextAfter ?? undefined); setZone(""); }}>Page suivante</Button>
-          </div>
+          {fleet.data ? <FleetRegister items={filtered} now={fleet.now} /> : <p role="status">Aucune donnée récente disponible.</p>}
+          {fleet.mode === "register" && <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={!fleet.after} onClick={() => { fleet.setAfter(undefined); setZone(""); }}>Première page</Button>
+            <Button disabled={!fleet.data?.nextAfter || fleet.refreshing} onClick={() => { fleet.setAfter(fleet.data?.nextAfter ?? undefined); setZone(""); }}>Page suivante</Button>
+          </div>}
         </CardContent>
       </Card>
     </section>
