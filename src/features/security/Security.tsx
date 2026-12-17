@@ -3,6 +3,8 @@ import { Button } from "../../shared/ui/button";
 import { AuditPage } from "./pages/AuditPage";
 import { AuditDetailsPage } from "./pages/AuditDetailsPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
+import { OwnSessionsPage } from "./pages/OwnSessionsPage";
+import { LoginEventsPage } from "./pages/LoginEventsPage";
 import { SessionsPage } from "./pages/SessionsPage";
 import type { Rights } from "./model/types";
 import "../../shared/ui/finance.css";
@@ -17,7 +19,7 @@ export function Security({
   const roles = can("users.read"),
     sessions = can("security.read") && can("sessions.read");
   const [title, subtitle] =
-    path === "roles"
+    path === "mes-sessions" ? ["Mes sessions","Gestion de mes connexions"] : path === "connexions" ? ["Événements de connexion","Surveillance de l’authentification"] : path === "roles"
       ? ["Rôles & accès", "Droits métier par profil"]
       : path === "sessions"
         ? [
@@ -56,7 +58,8 @@ export function Security({
         </div>
       </div>
       <div className="ds-body">
-        {path === "sessions" ? (
+        <div className="ds-chips">{can("audit.read")&&<Button asChild><a href="#/audit">Audit</a></Button>}{roles&&<Button asChild><a href="#/roles">Permissions</a></Button>}{sessions&&<Button asChild><a href="#/sessions">Sessions administratives</a></Button>}{can("security.read")&&<Button asChild><a href="#/connexions">Connexions</a></Button>}<Button asChild><a href="#/mes-sessions">Mes sessions</a></Button></div>
+        {path === "mes-sessions" ? <OwnSessionsPage userId={rights.userId} onRevoked={onRevoked}/> : path === "connexions" ? (can("security.read")?<LoginEventsPage canUsers={roles}/>:<p>Accès refusé.</p>) : path === "sessions" ? (
           <SessionsPage rights={rights} onRevoked={onRevoked} />
         ) : path === "roles" ? (
           <PermissionsPage sessions={sessions} />

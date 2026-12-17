@@ -19,7 +19,7 @@ export type SpecializedProfile = {
  displayName?: string; businessName?: string | null; segments?: string[];
  addresses?: { id: string; label: string; city: string; commune: string; isDefault: boolean }[];
 };
-export type AuditEntry = { id: string; action: string; actorRole: string | null; createdAt: string; details: { reason?: string } };
+export type AuditEntry = { id: string; action: string; actorRole: string | null; actorId: string | null; createdAt: string; details: { reason?: string } };
 export const roles: Record<Role, string> = { CUSTOMER: "Market", FARMER: "Farmer", RIDER: "Rider", ADMIN: "Administrateur" };
 export const statuses: Record<Status, string> = { ACTIVE: "Actif", SUSPENDED: "Suspendu", PENDING_ACTIVATION: "En attente d’activation" };
 export const profilePaths = { CUSTOMER: "customers", FARMER: "farmers", RIDER: "riders" } as const;
@@ -36,3 +36,5 @@ export function mayChangeRole(user: DirectoryUser, actorId: string, superAdmin: 
 }
 export function validReason(s: string) { return s.trim().length >= 5 && s.trim().length <= 500; }
 export const date = (s: string | null) => s ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Kinshasa" }).format(new Date(s)) : "—";
+
+export type UserSession={id:string;createdAt:string|null;lastSeenAt:string|null;expiresAt:string;revokedAt:string|null;mfaVerifiedAt:string|null;originIp:string|null;userAgent:string|null;status:"ACTIVE"|"REVOKED"|"EXPIRED"};

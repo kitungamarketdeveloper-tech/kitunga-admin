@@ -16,6 +16,7 @@ import {
   stamp,
   filters,
   categories,
+  describe,
 } from "../model/audit";
 import { securityApi } from "../api/securityApi";
 import { Badge } from "../components/Badge";
@@ -179,12 +180,12 @@ export function AuditPage({
                 cell: ({ row }) => stamp(row.original.createdAt),
               },
               {
-                header: "Administrateur",
+                header: "Acteur",
                 cell: ({ row }) => <b>{actor(row.original)}</b>,
               },
               {
                 header: "Action",
-                cell: ({ row }) => <Badge category={row.original.category} />,
+                cell: ({ row }) => <div><b>{describe(row.original)}</b><small>{row.original.action}</small><Badge category={row.original.category} /></div>,
               },
               { header: "Cible", cell: ({ row }) => target(row.original) },
               {

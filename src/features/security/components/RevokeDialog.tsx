@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -30,8 +30,11 @@ export function RevokeDialog({
   const mode = revokeMode(row, rights);
   const personal = mode === "personal",
     ready = !!mode && (personal || validReason(reason));
+  const lock = useRef(false);
   async function submit() {
-    if (isLoading || !ready) return;
+    if (isLoading || !ready || lock.current) return;
+    lock.current = true;
+    try {
     const result = await revoke({
       id: row.id,
       userId: row.userId,
@@ -40,6 +43,7 @@ export function RevokeDialog({
       reason,
     });
     if (!("error" in result)) done();
+    } finally { lock.current = false; }
   }
   return (
     <AlertDialog

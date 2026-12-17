@@ -26,6 +26,8 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/auth/sessions",
+  "/admin/security/login-events",
   "/admin/alerts",
   "/admin/alerts/summary",
   "/admin/rider-pay/rules",
@@ -102,7 +104,7 @@ async function api(req, res, url) {
     missionRevoke = new RegExp("^/admin/missions/" + uuid + "/revoke$", "i").test(path),
     incidentResolve = new RegExp("^/admin/mission-incidents/" + uuid + "/resolve$", "i").test(path),
     missionWrite = missionAssign || missionRevoke || incidentResolve,
-    userRead = new RegExp("^/admin/users/" + uuid + "(/audit)?$", "i").test(path) ||
+    userRead = new RegExp("^/admin/users/" + uuid + "(/audit|/sessions)?$", "i").test(path) ||
       new RegExp("^/admin/(customers|farmers|riders)/" + uuid + "$", "i").test(path),
     userPatch = new RegExp("^/admin/users/" + uuid + "/(status|role|permissions)$", "i").test(path),
     kycRead = new RegExp("^/admin/(kyc|business-accounts)/" + uuid + "(/documents/" + uuid + "/download)?$", "i").test(path) ||
@@ -143,16 +145,17 @@ async function api(req, res, url) {
     riderAccrue = new RegExp("^/admin/rider-pay/missions/"+uuid+"/accrue$","i").test(path),
     riderWrite = riderRuleWrite || riderSettlement || riderAccrue,
     alertAck = new RegExp("^/admin/alerts/"+uuid+"/acknowledge$","i").test(path),
+    personalOthers = path === "/auth/sessions/revoke-others",
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
     administrative = new RegExp(
-      "^/admin/users/" + uuid + "/sessions/" + uuid + "/revoke$",
+      "^/admin/users/" + uuid + "/sessions(?:/" + uuid + ")?/revoke$",
       "i",
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue || alertAck;
+    post = open.has(path) || logout || upload || personal || personalOthers || administrative || missionWrite || categoryCreate || disputeWrite || financeWrite || riderSettlement || riderAccrue || alertAck;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -392,7 +395,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite || alertAck ? "" : url.search),
+      path + (personal || personalOthers || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite || financeWrite || riderWrite || alertAck ? "" : url.search),
       payload,
       s.accessToken,
       agent,

@@ -1,10 +1,13 @@
 import { baseApi } from "../../../shared/api/baseApi";
-import type { Registry, Matrix } from "../model/types";
+import type { Registry, Matrix, OwnSession, LoginEvent, Page } from "../model/types";
 import type { AuditEvent, Register, filters } from "../model/audit";
 export const securityApi = baseApi
   .enhanceEndpoints({ addTagTypes: ["AdminSessions", "AdminAudit"] })
   .injectEndpoints({
     endpoints: (build) => ({
+      ownSessions: build.query<Page<OwnSession>,{page:number;status:string}>({query:({page,status})=>({url:"auth/sessions",params:{page,limit:20,status:status||undefined}}),providesTags:["AdminSessions"]}),
+      revokeOthers: build.mutation<void,void>({query:()=>({url:"auth/sessions/revoke-others",method:"POST"}),invalidatesTags:()=>["AdminSessions","AdminAudit"]}),
+      loginEvents: build.query<Page<LoginEvent>,{page:number;role?:string;outcome?:string}>({query:params=>({url:"admin/security/login-events",params:{...params,limit:20}})}),
       matrix: build.query<Matrix, void>({
         query: () => "admin/security/access-matrix",
       }),

@@ -46,6 +46,8 @@ export const tools = [
   ["mediatheque", "Médiathèque", Images],
   ["roles", "Rôles et accès", KeyRound],
   ["sessions", "Sécurité des sessions", Monitor],
+  ["mes-sessions", "Mes sessions", Monitor],
+  ["connexions", "Événements de connexion", ShieldCheck],
 ] as const;
 export const routes = [
   ...groups.flatMap((group) => [...group.items]),
@@ -64,6 +66,7 @@ export function allowed(id: string, can: (key: string) => boolean) {
   if (id === "missions") return can("missions.read");
   if (id === "commandes") return can("orders.read");
   if (id === "roles") return can("users.read");
+  if (id === "connexions") return can("security.read");
   if (id === "sessions") return can("security.read") && can("sessions.read");
   return true;
 }
@@ -103,7 +106,7 @@ export function resolveRoute(hash: string) {
 }
 export function section(id: string) {
   if (id === "mediatheque") return "catalogue";
-  if (id === "roles" || id === "sessions") return "audit";
+  if (id === "roles" || id === "sessions" || id === "mes-sessions" || id === "connexions") return "audit";
   return id;
 }
 

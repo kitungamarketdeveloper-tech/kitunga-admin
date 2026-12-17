@@ -96,6 +96,11 @@ export function resource(e: AuditEvent) {
   if (e.action.includes("SESSION")) return "Session";
   if (e.action.startsWith("USER_")) return "Compte utilisateur";
   if (e.action.startsWith("ALERT_")) return "Alerte";
+  if (e.action.startsWith("DISPUTE_")) return "Litige";
+  if (e.action.startsWith("RIDER_")) return "Rémunération Rider";
+  if (e.action.startsWith("ESCROW_")) return "Séquestre";
+  if (e.action.startsWith("RECONCILIATION_")) return "Rapprochement";
+  if (e.action.startsWith("DELIVERY_") || e.action.startsWith("MISSION_")) return "Mission";
   return "Paramètre ou opération";
 }
 export function change(value: unknown) {

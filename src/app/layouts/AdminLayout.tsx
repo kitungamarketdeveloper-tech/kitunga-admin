@@ -184,7 +184,7 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {["audit", "roles", "sessions"].includes(id) ? (
+        {["audit", "roles", "sessions", "mes-sessions", "connexions"].includes(id) ? (
           <Suspense fallback={<article>Chargement…</article>}>
             <Security
               hash={hash}

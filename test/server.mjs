@@ -90,6 +90,9 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else res.end(JSON.stringify({path}));
       return;
     }
+    if(path.startsWith("/auth/sessions?")||path.startsWith("/admin/security/login-events"))return res.end(JSON.stringify({path}));
+    if(path==="/auth/sessions/revoke-others"&&req.method==="POST"){res.writeHead(204);return res.end();}
+    if(path==="/admin/users/"+uid+"/sessions/revoke"&&req.method==="POST"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));return;}
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -151,6 +154,10 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["auth/sessions?page=1","admin/security/login-events?page=1","admin/users/"+uid+"/sessions?page=1"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+  assert.equal((await request("auth/sessions/revoke-others","POST")).status,204);
+  assert.equal((await request("admin/users/"+uid+"/sessions/revoke","POST",{reason:"x"})).status,400);
+  assert.equal((await request("admin/users/"+uid+"/sessions/revoke","POST",{reason:"motif valide"})).status,200);
   for(const path of ["admin/alerts?status=ACTIVE&page=1","admin/alerts/summary"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
   assert.deepEqual(await(await request("admin/alerts/"+uid+"/acknowledge","POST",{status:"CLOSED"})).json(),{});
   assert.equal((await request("admin/alerts/"+uid+"/close","POST")).status,404);
