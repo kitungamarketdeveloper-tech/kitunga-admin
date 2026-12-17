@@ -10,7 +10,7 @@ test("Navigation, liens directs et droits des registres", async (t) => {
   t.after(() => vite.close());
   const { groups, routes, section, resolveRoute, allowed } =
     await vite.ssrLoadModule("/src/app/navigation/routes.ts");
-  assert.equal(groups.flatMap((g) => g.items).length, 11);
+  assert.equal(groups.flatMap((g) => g.items).length, 12);
   assert.equal(resolveRoute("")[0], "accueil");
   assert.equal(resolveRoute("#/introuvable"), undefined);
   for (const route of routes)
@@ -20,6 +20,16 @@ test("Navigation, liens directs et droits des registres", async (t) => {
   assert.equal(section("mediatheque"), "catalogue");
   const rights = new Set();
   const can = (p) => rights.has(p);
+  assert.equal(allowed("supervision", can), false);
+  rights.add("missions.read");
+  assert.equal(allowed("supervision", can), false);
+  rights.delete("missions.read");
+  rights.add("riders.location.read");
+  assert.equal(allowed("supervision", can), false);
+  rights.add("missions.read");
+  assert.equal(allowed("supervision", can), true);
+  assert.equal(resolveRoute("#/supervision")?.[0], "supervision");
+  assert.equal(groups[0].items.findIndex(([id]) => id === "supervision"), groups[0].items.findIndex(([id]) => id === "missions") + 1);
   assert.equal(allowed("roles", can), false);
   rights.add("users.read");
   assert.equal(allowed("roles", can), true);
