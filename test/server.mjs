@@ -70,6 +70,11 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       else{let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
       return;
     }
+    if (/^\/disputes(\/|\?|$)/.test(path)||/^\/admin\/escrow(\?|$|\/checkouts\/)/.test(path)){
+      if(req.method==="POST"){let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>res.end(body));}
+      else res.end(JSON.stringify({path}));
+      return;
+    }
     if (path.startsWith("/admin/missions") || path.startsWith("/admin/mission-incidents")) {
       if (req.method === "POST") { let body = ""; req.on("data", chunk => body += chunk); req.on("end", () => res.end(body)); }
       else res.end(JSON.stringify({ path }));
@@ -131,6 +136,15 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
     [200, 200],
   );
   assert.equal(count, 1);
+  for(const path of ["disputes?page=1","disputes/"+uid,"admin/escrow?currency=USD"])assert.deepEqual(await(await request(path)).json(),{path:"/"+path});
+  assert.equal((await request("disputes/"+uid,"POST")).status,404);
+  assert.equal((await request("disputes","POST",{orderId:"invalid",reason:"motif suffisamment long"})).status,400);
+  assert.deepEqual(await(await request("disputes","POST",{orderId:uid,reason:" motif suffisamment long "})).json(),{orderId:uid,reason:"motif suffisamment long"});
+  assert.equal((await request("disputes/"+uid+"/decision","POST",{action:"RELEASE_VERIFIED",reason:"motif suffisamment long"})).status,400);
+  assert.deepEqual(await(await request("disputes/"+uid+"/decision","POST",{action:"REFUND_REVIEW",reason:"motif suffisamment long"})).json(),{action:"REFUND_REVIEW",reason:"motif suffisamment long"});
+  assert.deepEqual(await(await request("disputes/"+uid+"/approve","POST",{extra:true})).json(),{});
+  assert.deepEqual(await(await request("admin/escrow/checkouts/"+uid+"/recover","POST")).json(),{});
+  assert.equal((await request("admin/escrow/orders/"+uid+"/release","POST")).status,404);
   for(const path of ["catalog/unit-definitions","admin/catalog/products?page=1","admin/catalog/products/"+uid,"admin/inventory/"+uid,"admin/inventory/"+uid+"/movements","admin/inventory/"+uid+"/reservations","admin/pricing/products/"+uid]){
     assert.deepEqual(await(await request(path)).json(),{path:"/"+path});assert.equal((await request(path,"POST")).status,404);
   }

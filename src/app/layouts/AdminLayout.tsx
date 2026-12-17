@@ -231,6 +231,7 @@ export function AdminLayout({
             <div hidden={!!reference}>
               <Suspense fallback={<article>Chargement des dossiers…</article>}>
                 <Disputes
+                  actorId={user.id}
                   hash={disputeOrigin ?? hash}
                   can={can}
                   actor={

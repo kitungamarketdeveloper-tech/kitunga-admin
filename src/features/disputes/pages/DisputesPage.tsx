@@ -1,115 +1,16 @@
-import { useState } from "react";
-import { ArrowRight, TriangleAlert, Search } from "lucide-react";
-import { Button } from "../../../shared/ui/button";
-import { Card } from "../../../shared/ui/card";
-import { Input } from "../../../shared/ui/input";
-import { NativeSelect } from "../../../shared/ui/native-select";
-import { money } from "../../../shared/orders/orders";
-import { search, total, type FileRow } from "../model/cases";
-import { CaseTable } from "../components/CaseTable";
-import { Metrics } from "../components/Metrics";
-export function DisputesPage({
-  rows,
-  day,
-  can,
-}: {
-  rows: FileRow[];
-  day: string;
-  can: (p: string) => boolean;
-}) {
-  const [q, query] = useState(""),
-    [state, filter] = useState(""),
-    [period, range] = useState("");
-  const result = search(rows, day, q, state, period);
-  const states = [
-    ["", "Tous"],
-    ["open", "En litige"],
-    ["blocked", "Bloqués"],
-  ];
-  return (
-    <div className="ds-register">
-      <Metrics
-        items={[
-          ["Dossiers ouverts", rows.length, "Signalements à examiner"],
-          [
-            "Montant retenu",
-            money(total(rows)),
-            "Séquestre · " + rows.length + " dossiers",
-          ],
-          ["Audit des décisions", "Requis", "Motif + preuves + autorisation"],
-        ]}
-      />
-      <div className="ds-note warning">
-        <TriangleAlert />
-        <div>
-          <b>Chaque décision doit être vérifiée et auditée</b>
-          <small>
-            Réunir les preuves, consulter les parties et documenter le motif
-            avant toute action sur la livraison ou les fonds.
-          </small>
-        </div>
-      </div>
-      <div className="ds-row">
-        <div>
-          <h2>Dossiers de litige</h2>
-          <small>
-            {result.length} dossier{result.length !== 1 ? "s" : ""} · montants
-            encore en séquestre
-          </small>
-        </div>
-        {can("escrow.read") && (
-          <Button asChild>
-            <a href="#/litiges/fonds">
-              Voir les fonds retenus <ArrowRight />
-            </a>
-          </Button>
-        )}
-      </div>
-      <Card className="ds-filters">
-        <div>
-          <Search size={18} />
-          <Input
-            aria-label="Rechercher un dossier"
-            type="search"
-            placeholder="Commande ou signalement…"
-            value={q}
-            onChange={(e) => query(e.target.value)}
-          />
-        </div>
-        <NativeSelect
-          aria-label="État du dossier"
-          value={state}
-          onChange={(e) => filter(e.target.value)}
-        >
-          {states.map(([v, l]) => (
-            <option key={v} value={v}>
-              {v ? l : "État du dossier"}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Période"
-          value={period}
-          onChange={(e) => range(e.target.value)}
-        >
-          <option value="">Période</option>
-          <option value="1">Aujourd’hui</option>
-          <option value="7">7 derniers jours</option>
-          <option value="30">30 derniers jours</option>
-        </NativeSelect>
-      </Card>
-      <div className="ds-chips">
-        {states.map(([v, l]) => (
-          <Button key={v} aria-pressed={state === v} onClick={() => filter(v)}>
-            {l}
-          </Button>
-        ))}
-      </div>
-      <CaseTable
-        key={JSON.stringify([q, state, period])}
-        rows={result}
-        readOrder={can("orders.read")}
-      />
-    </div>
-  );
+import {useState} from "react";
+import {Card} from "../../../shared/ui/card";
+import {Button} from "../../../shared/ui/button";
+import {DataTable} from "../../../shared/ui/data-table";
+import {Pagination} from "../../../shared/ui/pagination";
+import {disputesApi} from "../api/disputesApi";
+import {OpenCaseForm} from "../components/OpenCaseForm";
+import {date,states} from "../model/live";
+export function DisputesPage({can,initialOrder}:{can:(p:string)=>boolean;initialOrder?:string}){
+ const [page,setPage]=useState(1),[open,setOpen]=useState(!!initialOrder&&can("disputes.manage"));
+ const q=disputesApi.useCasesRegisterQuery(page),d=q.currentData;
+ return <><div className="ds-row"><h2>Registre des litiges</h2>{can("disputes.manage")&&<Button onClick={()=>setOpen(true)}>Ouvrir un litige</Button>}</div><div className="ds-note warning">Une décision administrative n’est pas une confirmation de remboursement.</div>
+ <Card>{q.isError?<p role="alert">Registre indisponible. <Button onClick={()=>q.refetch()}>Réessayer</Button></p>:!d?<p>Chargement…</p>:<>
+ <DataTable caption="Litiges" data={d.items} empty="Aucun litige." columns={[{header:"Dossier",accessorKey:"id"},{header:"Commande Farmer (UUID)",accessorKey:"orderId"},{header:"Motif",cell:({row})=>row.original.reason.slice(0,100)},{header:"État",accessorFn:c=>states[c.status]??c.status},{header:"Ouverture",accessorFn:c=>date(c.createdAt)},{header:"Actions",id:"actions",cell:({row})=><Button asChild><a href={"#/litiges/"+row.original.id}>Examiner</a></Button>}]}/>
+ <div className="ds-row">{d.total} dossier(s)<Pagination page={page} total={Math.ceil(d.total/d.limit)} onChange={setPage}/></div></>}</Card>{open&&can("disputes.manage")&&<OpenCaseForm initialOrder={initialOrder} close={()=>setOpen(false)}/>}</>;
 }

@@ -26,6 +26,8 @@ const allowed = new Set([
   auth + "me",
   "/dashboard",
   "/admin/orders",
+  "/disputes",
+  "/admin/escrow",
   "/admin/catalog/products",
   "/catalog/unit-definitions",
   "/admin/users",
@@ -106,6 +108,13 @@ async function api(req, res, url) {
     productFeatured = new RegExp("^/admin/catalog/products/" + uuid + "/featured$", "i").test(path),
     catalogPatch = categoryActive || productModeration || productFeatured,
     catalogWrite = categoryCreate || categoryUpdate || catalogPatch,
+    disputeRead = new RegExp("^/disputes/" + uuid + "$","i").test(path),
+    disputeOpen = path === "/disputes" && req.method === "POST",
+    disputeMessage = new RegExp("^/disputes/" + uuid + "/messages$","i").test(path),
+    disputeDecision = new RegExp("^/disputes/" + uuid + "/decision$","i").test(path),
+    disputeApprove = new RegExp("^/disputes/" + uuid + "/approve$","i").test(path),
+    escrowRecover = new RegExp("^/admin/escrow/checkouts/" + uuid + "/recover$","i").test(path),
+    disputeWrite = disputeOpen || disputeMessage || disputeDecision || disputeApprove || escrowRecover,
     personal = new RegExp("^/auth/sessions/" + uuid + "/revoke$", "i").test(
       path,
     ),
@@ -115,7 +124,7 @@ async function api(req, res, url) {
     ).test(path),
     logout = path === auth + "logout",
     upload = path === "/media",
-    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate;
+    post = open.has(path) || logout || upload || personal || administrative || missionWrite || categoryCreate || disputeWrite;
   const operator = /^\/admin\/payment\/operators\/[a-zA-Z0-9_-]{1,60}$/.test(
     path,
   );
@@ -130,7 +139,7 @@ async function api(req, res, url) {
       ? "PATCH"
       : binding || categoryUpdate
         ? "PUT"
-        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead
+        : allowed.has(path) || auditDetail || checkoutDetail || orderEscrow || missionRead || userRead || kycRead || catalogRead || disputeRead
           ? "GET"
           : null;
   if (!method || method !== req.method) return send(404);
@@ -180,7 +189,7 @@ async function api(req, res, url) {
   }
   let payload = logout ? "{}" : undefined,
     type;
-  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite) {
+  if (upload || (binding && !categoryImageDelete) || operator || administrative || missionWrite || userPatch || kycPatch || catalogWrite || disputeWrite) {
     if (upload) {
       type = req.headers["content-type"];
       if (!type?.toLowerCase().startsWith("multipart/form-data;"))
@@ -190,10 +199,29 @@ async function api(req, res, url) {
     let length = 0;
     for await (const chunk of req) {
       length += chunk.length;
-      if (length > (upload ? 5 * 1024 * 1024 + 8192 : 4096)) return send(413);
+      if (length > (upload ? 5 * 1024 * 1024 + 8192 : (disputeWrite ? 24576 : 4096))) return send(413);
       chunks.push(chunk);
     }
     payload = Buffer.concat(chunks);
+    if (disputeWrite) {
+      try {
+        const d=payload.length?JSON.parse(payload.toString()):{};
+        if(disputeOpen||disputeDecision){
+          if(typeof d.reason!=="string"||d.reason.trim().length<10||d.reason.trim().length>2000)return send(400);
+          const reason=d.reason.trim();
+          if(disputeOpen){
+            if(typeof d.orderId!=="string"||!new RegExp("^"+uuid+"$","i").test(d.orderId))return send(400);
+            payload=JSON.stringify({orderId:d.orderId,reason});
+          }else{
+            if(!["DISMISS","REFUND_REVIEW"].includes(d.action))return send(400);
+            payload=JSON.stringify({action:d.action,reason});
+          }
+        }else if(disputeMessage){
+          if(typeof d.body!=="string"||!d.body.trim()||d.body.trim().length>4000)return send(400);
+          payload=JSON.stringify({body:d.body.trim()});
+        }else payload="{}";
+      }catch{return send(400);}
+    }
     if (catalogWrite) {
       try {
         const d=JSON.parse(payload.toString());
@@ -295,7 +323,7 @@ async function api(req, res, url) {
   }
   const run = () =>
     call(
-      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete ? "" : url.search),
+      path + (personal || administrative || missionWrite || userPatch || kycPatch || catalogWrite || categoryImageDelete || disputeWrite ? "" : url.search),
       payload,
       s.accessToken,
       agent,
