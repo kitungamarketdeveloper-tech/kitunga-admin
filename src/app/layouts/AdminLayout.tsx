@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { LibraryPage } from "../../features/media";
+import { LibraryPage, CategoryImagePicker } from "../../features/media";
 import { SessionsPage, PermissionsPage } from "../../features/security";
 import { Auth, authApi, type Admin } from "../../features/auth";
 import { OrdersPage, OrderDetailsPage } from "../../features/orders";
@@ -18,6 +18,9 @@ import {
 import { TopBar } from "../navigation/TopBar";
 import { Sidebar } from "../navigation/Sidebar";
 import "./admin.css";
+const Catalog = lazy(() =>
+  import("../../features/catalog").then((m) => ({ default: m.Catalog })),
+);
 const Kyc = lazy(() =>
   import("../../features/kyc").then((m) => ({ default: m.Kyc })),
 );
@@ -155,7 +158,15 @@ export function AdminLayout({
       />
       <Sidebar active={id} open={open} close={() => toggle(false)} />
       <main className="workspace" onClick={() => toggle(false)}>
-        {id === "inscriptions" ? (
+        {id === "catalogue" ? (
+          <Suspense fallback={<article>Chargement du catalogue…</article>}>
+            <Catalog
+              hash={hash}
+              manage={can("catalog.manage")}
+              ImagePicker={CategoryImagePicker}
+            />
+          </Suspense>
+        ) : id === "inscriptions" ? (
           <Suspense
             fallback={<article role="status">Chargement des dossiers…</article>}
           >
@@ -230,9 +241,8 @@ export function AdminLayout({
                   .filter(
                     ([key]) =>
                       allowed(key, can) &&
-                      (id === "audit"
-                        ? key !== "mediatheque"
-                        : id === "catalogue" && key === "mediatheque"),
+                      id === "audit" &&
+                      key !== "mediatheque",
                   )
                   .map(([key, label]) => (
                     <p key={key}>
