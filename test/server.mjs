@@ -5,6 +5,9 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
+  const recovery = { email: "admin@example.test", password: "test-only-password", code: "ABCD-1234" };
+  const challenge = { ticket: "t".repeat(43), expiresIn: 300 };
+  const codes = Array.from({ length: 10 }, (_, i) => "ABCD-100" + i);
   let count = 0;
   let mapPermissions = [];
   let routeCalls = 0;
@@ -23,6 +26,27 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
       return res.end(
         JSON.stringify({ accessToken: "next", refreshToken: "rotated" }),
       );
+    }
+    if (path === "/auth/admin/mfa/recovery" || path === "/auth/admin/activation/complete") {
+      assert.equal(req.method, "POST");
+      assert.equal(req.headers.authorization, undefined);
+      let raw = "";
+      req.on("data", chunk => raw += chunk);
+      req.on("end", () => {
+        const body = JSON.parse(raw);
+        if (path.endsWith("/complete")) {
+          const recoveryCodes = body.code === "123456" ? codes : Array(10).fill(codes[0]);
+          return res.end(JSON.stringify({ recoveryCodes, secret: "never-forward" }));
+        }
+        if (body.code === "0000-0000") {
+          res.writeHead(401);
+          return res.end(JSON.stringify({ message: "private upstream error" }));
+        }
+        if (body.code === "FFFF-FFFF") return res.end(JSON.stringify({ accessToken: "invalid" }));
+        assert.deepEqual(body, recovery);
+        res.end(JSON.stringify({ ...challenge, refreshToken: "never-forward" }));
+      });
+      return;
     }
     if (path.endsWith("/verify"))
       return res.end(
@@ -148,6 +172,28 @@ test("MFA, rotation concurrente, droits et déconnexion", async (t) => {
   }
   assert.equal((await request("auth/admin/me")).status, 401);
   assert.equal((await request("admin/accounts/provision", "POST")).status, 404);
+  await t.test("La récupération MFA transmet un ticket unique sans créer de session", async () => {
+    const path = "auth/admin/mfa/recovery";
+    assert.equal((await request(path)).status, 404);
+    const invalid = await request(path, "POST", { ...recovery, code: "0000-0000" });
+    assert.equal(invalid.status, 401);
+    assert.equal(await invalid.json(), null);
+    assert.equal((await request(path, "POST", { ...recovery, code: "FFFF-FFFF" })).status, 502);
+    const result = await request(path, "POST", recovery);
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("set-cookie"), null);
+    assert.equal(result.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await result.json(), challenge);
+    const complete = "auth/admin/activation/complete";
+    const body = { ...recovery, ticket: challenge.ticket, code: "123456" };
+    const activated = await request(complete, "POST", body);
+    assert.equal(activated.status, 200);
+    assert.equal(activated.headers.get("set-cookie"), null);
+    assert.equal(activated.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await activated.json(), { recoveryCodes: codes });
+    assert.equal((await request(complete, "POST", { ...body, code: "111111" })).status, 502);
+    assert.equal((await request("auth/admin/me")).status, 401);
+  });
   const mfa = await request("auth/admin/mfa/verify", "POST");
   assert.equal(mfa.status, 204);
   const header = mfa.headers.get("set-cookie");

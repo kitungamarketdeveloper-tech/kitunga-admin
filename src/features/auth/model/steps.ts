@@ -12,7 +12,13 @@ export const previewSteps = [
   "reauth",
 ] as const;
 export type Step =
-  (typeof previewSteps)[number] | "activation" | "verify" | "setup";
+  | (typeof previewSteps)[number]
+  | "activation"
+  | "verify"
+  | "setup"
+  | "mfaRecovery"
+  | "retrySetup"
+  | "recoveryCodes";
 export function previewNext(step: Step): Step {
   const next: Partial<Record<Step, Step>> = {
     login: "mfa",

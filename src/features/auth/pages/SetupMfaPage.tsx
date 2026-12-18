@@ -7,8 +7,12 @@ export function SetupMfaPage({ flow }: { flow: AuthFlow }) {
   return (
     <AuthCard
       flow={flow}
-      title="Configurez votre accès"
-      description="Scannez le QR code avec votre application d’authentification ou saisissez la clé ci-dessous."
+      title={
+        flow.replacing
+          ? "Configurez votre nouvel appareil"
+          : "Configurez votre accès"
+      }
+      description="Scannez le QR code avec votre application d’authentification ou saisissez la clé ci-dessous. Entrez ensuite le code à six chiffres généré par l’application."
       primary="Enregistrer"
       secondary="Retour à la connexion"
     >
@@ -16,8 +20,8 @@ export function SetupMfaPage({ flow }: { flow: AuthFlow }) {
         <QRCodeSVG value={flow.setup.uri} size={150} />
         <code>{flow.setup.secret}</code>
       </div>
-      <Password create />
-      <Password create confirm />
+      <Password create={!flow.replacing} />
+      {!flow.replacing && <Password create confirm />}
       <CodeField />
     </AuthCard>
   );
