@@ -1,25 +1,11 @@
-# Recette transversale du backoffice
+# Recette transversale du backoffice — obsolète
 
-Ces scénarios vérifient la navigation et la cohérence des écrans en développement. Le navigateur intercepte les appels à l’API locale. Les événements du demandeur, du livreur, du registre financier et du prestataire de paiement proviennent de `e2e/events.js`. Ce fichier est chargé uniquement par le test. Les actions de l’administrateur passent par l’interface.
+Ce document et le parcours Playwright/Python associé (`e2e/parcours.py`, `e2e/events.js`) sont **obsolètes**. Ils s'appuyaient sur des modules de démonstration retirés (`src/shared/orders`, `src/shared/accounts`) et ne reflètent plus l'UI raccordée au backend.
 
-## Rejouer la recette
+La recette du backoffice est décrite dans **[RECETTE-ADMIN.md](RECETTE-ADMIN.md)** :
 
-Après `npm ci`, lancer `npm run dev -- --host 127.0.0.1 --strictPort`. Dans un autre terminal, depuis la racine du projet, utiliser un environnement Python avec Playwright et Chromium.
+- `npm run check:architecture`, `npm test`, `npm run build` et la CI ;
+- `npm run check:staging` pour les contrats HTTP de lecture (y compris missions, synthèse flotte et config carte) ;
+- `npm run check:supervision:load` pour le banc SSE/synthèse borné, sur instance isolée.
 
-```sh
-python -m pip install playwright
-python -m playwright install chromium
-python e2e/parcours.py
-```
-
-Le script utilise le port 5173 par défaut. Les variables facultatives `VITE_PORT`, `CHROMIUM` et `CAPTURES` permettent de choisir le port, le binaire et un dossier existant pour les captures. La suite couvre 1 440 × 900, 390 × 844 et 768 × 1 024. Lancer séparément `npm run check` pour les tests Node, les règles d’architecture et la compilation.
-
-## Résultats attendus
-
-| Parcours | Points de contrôle |
-|---|---|
-| Ferme Mukendi · P3 | Demander l’attestation manquante. La nouvelle soumission liée à cette demande réouvre le dossier. Réexaminer les trois pièces et approuver le dossier. Retrouver les six événements et le profil validé. Le compte de règlement reste à vérifier. |
-| Commande KT04820 | Définir le forfait de 2,50 USD avant affectation. Vérifier les 86 USD protégés, la collecte et la livraison. Refuser le droit en l’absence de preuve, puis le valider une seule fois après réception du justificatif. Aucun versement. |
-| Litige KT04817 | Préparer un remboursement de 120 USD sans déplacer les fonds. Après simulation de l’écriture interne RF-04817, retrouver la commande et le montant. Exiger un contrôle en l’absence d’accusé ou en présence d’un doublon. Détecter 119,99 USD puis rapprocher un accusé unique de 120 USD. Vérifier les 38 USD encore retenus sur les autres dossiers. |
-
-Les données de simulation sont limitées à la session en mémoire. La persistance après actualisation, les droits serveur, les notifications réelles, les signatures PSP et l’idempotence du traitement restent à valider sur l’environnement d’intégration.
+Ne pas relancer l'ancien script Python : il échouerait sur des imports inexistants et donnerait un faux positif ou un échec hors sujet. Voir `e2e/README.md`.

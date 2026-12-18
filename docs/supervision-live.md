@@ -8,4 +8,7 @@ Le mode de secours REST utilise la première page et affiche explicitement le mo
 Le registre complet est paginé à 200, tandis que le flux direct peut contenir jusqu'à 1000 missions.
 Un curseur non nul signale une couverture partielle. Les filtres et compteurs portent uniquement sur la vue chargée.
 Les positions périmées sont masquées. Ne pas présenter le registre paginé comme un instantané exhaustif.
-La cartographie et les tests de charge restent à intégrer. Le BFF conserve les jetons hors du navigateur.
+
+La carte Google Maps se charge après GET /api/admin/tracking/map/config. Réponse : `{ enabled: false }` ou `{ enabled: true, browserKey, mapId }`. La clé Routes n'est jamais renvoyée au navigateur ; si Maps n'est pas configuré, le registre reste consultable. Le calcul d'itinéraire reste un POST explicite `/api/admin/missions/:id/route`.
+
+Les lectures de synthèse globale passent par GET /api/admin/tracking/fleet/summary (compteurs numériques et zones). Un banc de charge borné, isolé, s'exécute avec `npm run check:supervision:load` (voir docs/supervision-load.md). Le BFF conserve les jetons hors du navigateur.
