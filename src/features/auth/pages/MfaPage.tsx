@@ -1,6 +1,7 @@
 import type { AuthFlow } from "../model/useAuthFlow";
 import { AuthCard } from "../components/AuthCard";
 import { CodeField } from "../components/CodeField";
+import { Button } from "../../../shared/ui/button";
 export function MfaPage({ flow }: { flow: AuthFlow }) {
   return (
     <AuthCard
@@ -20,6 +21,15 @@ export function MfaPage({ flow }: { flow: AuthFlow }) {
       }
     >
       <CodeField />
+      {!flow.demo && (
+        <Button
+          variant="link"
+          className="forgot"
+          onClick={() => flow.go("mfaRecovery")}
+        >
+          Utiliser un code de secours
+        </Button>
+      )}
     </AuthCard>
   );
 }

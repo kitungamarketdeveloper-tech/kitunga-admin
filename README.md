@@ -8,6 +8,7 @@ Avec Node 22 et un backend démarré sur le port 3000, exécuter les commandes s
 
 ```sh
 npm ci
+npm ci --prefix server --ignore-scripts
 npm run build
 npm test
 npm start
@@ -23,6 +24,17 @@ Utiliser un compte administrateur provisionné par le backend. L’activation ex
 - Avec users.read, comparer les droits du profil et les droits personnels dans la matrice.
 - Avec security.read et sessions.read, contrôler les filtres, les compteurs et la pagination. Les noms nécessitent aussi users.read.
 - Sans ces droits, vérifier le message de refus.
+
+### Récupération du second facteur
+
+Ce parcours utilise la migration et les routes de [Kitunga Backend #12](https://github.com/kitungamarketdeveloper-tech/kitunga-backend/pull/12). Déployer cette version du backoffice avant d’activer de nouveaux comptes avec la nouvelle API. Une ancienne API qui répond 204 à l’activation ne fournit aucun code de secours. La migration ne génère aucun code rétroactif pour les comptes déjà activés.
+
+1. À l’activation, conserver les dix codes de secours hors ligne et confirmer leur sauvegarde. Ils disparaissent au retour à la connexion. Attendre le prochain code de l’application pour se connecter.
+2. En cas de perte de l’appareil, choisir « Utiliser un code de secours » à la connexion ou à la vérification MFA. Saisir l’adresse e-mail, le mot de passe actuel et un code inutilisé. Cette opération révoque les sessions et invalide l’ancien appareil.
+3. Dans les cinq minutes, enregistrer le nouveau QR code et confirmer avec le mot de passe actuel et le code de l’application. Si le chargement échoue, réessayer sur le même écran avec le ticket en mémoire. Après expiration ou fermeture de l’onglet, il faut un autre code inutilisé.
+4. Remplacer les codes précédents par les dix nouveaux. Si aucun code ne reste disponible, contacter le responsable des accès. La réinitialisation du mot de passe par e-mail conserve le second facteur.
+
+`npm test` couvre le relais HTTP et le parcours dans Chrome avec des données synthétiques. La CI utilise Chrome sur Ubuntu. En local, définir `KITUNGA_TEST_CHROME` avec le chemin de Chrome ou Chromium si nécessaire. Ne jamais joindre de codes, de QR ou de tickets aux preuves de recette.
 
 ## Déploiement de test
 

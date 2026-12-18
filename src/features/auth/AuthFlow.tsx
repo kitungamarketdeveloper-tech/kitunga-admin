@@ -15,6 +15,9 @@ import { ReauthenticatePage } from "./pages/ReauthenticatePage";
 import { ActivateAccountPage } from "./pages/ActivateAccountPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { SetupMfaPage } from "./pages/SetupMfaPage";
+import { MfaRecoveryPage } from "./pages/MfaRecoveryPage";
+import { RetrySetupPage } from "./pages/RetrySetupPage";
+import { RecoveryCodesPage } from "./pages/RecoveryCodesPage";
 const pages = {
   login: LoginPage,
   mfa: MfaPage,
@@ -30,6 +33,9 @@ const pages = {
   activation: ActivateAccountPage,
   verify: VerifyEmailPage,
   setup: SetupMfaPage,
+  mfaRecovery: MfaRecoveryPage,
+  retrySetup: RetrySetupPage,
+  recoveryCodes: RecoveryCodesPage,
 } satisfies Record<Step, typeof LoginPage>;
 export function Auth(props: AuthProps) {
   const flow = useAuthFlow(props);

@@ -13,14 +13,26 @@ export function LoginPage({ flow }: { flow: AuthFlow }) {
       note="Vous n’avez pas encore accès ? Contactez votre responsable."
       footer={
         !flow.demo && (
-          <Button
-            type="button"
-            variant="link"
-            className="activate"
-            onClick={() => flow.go("activation")}
-          >
-            Activer mon compte
-          </Button>
+          <div className="auth-links">
+            <Button
+              type="button"
+              variant="link"
+              className="activate"
+              disabled={flow.busy}
+              onClick={() => flow.go("mfaRecovery")}
+            >
+              Utiliser un code de secours
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              className="activate"
+              disabled={flow.busy}
+              onClick={() => flow.go("activation")}
+            >
+              Activer mon compte
+            </Button>
+          </div>
         )
       }
     >

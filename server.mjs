@@ -25,6 +25,7 @@ const open = new Set(
   [
     "login",
     "mfa/verify",
+    "mfa/recovery",
     "activation/request",
     "activation/verify",
     "activation/mfa/setup",
@@ -217,6 +218,21 @@ async function api(req, res, url) {
     }
     if (!body) return send(400);
     const { status, data } = await call(path, body, null, agent);
+    // Recovery only authorizes re-enrollment. Only mfa/verify starts a session.
+    if (path === auth + "mfa/recovery" && status >= 200 && status < 300) {
+      if (status !== 200 || typeof data?.ticket !== "string" ||
+          !/^[A-Za-z0-9_-]{43}$/.test(data.ticket) ||
+          !Number.isSafeInteger(data.expiresIn) || data.expiresIn <= 0 || data.expiresIn > 300)
+        return send(502);
+      return send(200, { ticket: data.ticket, expiresIn: data.expiresIn });
+    }
+    if (path === auth + "activation/complete" && status === 200) {
+      const codes = data?.recoveryCodes;
+      if (!Array.isArray(codes) || codes.length !== 10 || new Set(codes).size !== 10 ||
+          !codes.every(code => typeof code === "string" && /^[A-F0-9]{4}-[A-F0-9]{4}$/.test(code)))
+        return send(502);
+      return send(200, { recoveryCodes: codes });
+    }
     if (path === auth + "mfa/verify" && status === 200) {
       if (!data?.accessToken || !data.refreshToken) return send(502);
       const key = randomBytes(32).toString("hex");

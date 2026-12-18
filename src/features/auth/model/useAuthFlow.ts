@@ -1,7 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuthentication } from "../api/authApi";
 import { message, statusOf } from "../../../shared/api/errors";
 import { previewSteps, previewNext, type Step } from "./steps";
+type Challenge = { ticket: string; expiresIn: number };
+type Setup = { uri: string; secret: string };
+type Purpose = "activation" | "password" | "replacement";
 export type AuthProps = {
   load: () => Promise<void>;
   notice: string;
@@ -36,19 +39,51 @@ export function useAuthFlow({
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
     [info, tell] = useState(step === "login" ? notice : ""),
-    [activate, mode] = useState(false);
-  const create = step === "setup" || step === "reset";
-  const path = activate ? "activation/" : "password/recovery/";
-  function go(next: Step, note = "") {
+    [purpose, setPurpose] = useState<Purpose>("password"),
+    [codes, setCodes] = useState<string[]>([]);
+  const replacing = purpose === "replacement";
+  const create = (step === "setup" && !replacing) || step === "reset";
+  const go = useCallback((next: Step, note = "") => {
     set(next);
     fail("");
     tell(note);
-    if (next === "login") {
+    if (
+      next === "login" ||
+      next === "mfaRecovery" ||
+      next === "recoveryCodes"
+    ) {
       save("");
+      deadline(0);
       configure({ uri: "", secret: "" });
-      mode(false);
+      if (next !== "recoveryCodes") {
+        setCodes([]);
+        setPurpose("password");
+      }
     }
-  }
+  }, []);
+  const expiredSetup = useCallback(() => {
+    if (replacing)
+      go(
+        "mfaRecovery",
+        "Le délai est écoulé. Utilisez un autre code de secours.",
+      );
+    else go("login", "Le délai est écoulé. Recommencez l’activation.");
+  }, [go, replacing]);
+  useEffect(() => {
+    if (busy || (step !== "setup" && step !== "retrySetup")) return;
+    const timer = window.setTimeout(
+      expiredSetup,
+      Math.max(0, expires - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [step, busy, expires, expiredSetup]);
+  useEffect(() => {
+    // A restored browser history entry must not reveal enrollment secrets.
+    if (!ticket && !codes.length) return;
+    const clear = () => go("login");
+    window.addEventListener("pagehide", clear);
+    return () => window.removeEventListener("pagehide", clear);
+  }, [ticket, codes, go]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -68,14 +103,27 @@ export function useAuthFlow({
     try {
       const post = <T>(url: string, body: object) =>
         authenticate<T>(url, { email: email.trim(), ...body });
+      async function loadSetup(current: string) {
+        try {
+          const next = await post<Setup>("activation/mfa/setup", {
+            ticket: current,
+          });
+          if (!next?.uri || !next.secret) throw new Error("Invalid MFA setup");
+          configure(next);
+          go("setup");
+        } catch (error) {
+          // The one-time code has already been consumed. Retry with the ticket.
+          go("retrySetup");
+          fail(message(error));
+        }
+      }
+      function remember(challenge: Challenge) {
+        save(challenge.ticket);
+        deadline(Date.now() + challenge.expiresIn * 1000);
+      }
       switch (step) {
         case "login": {
-          const challenge = await post<{ ticket: string; expiresIn: number }>(
-            "login",
-            { password },
-          );
-          save(challenge.ticket);
-          deadline(Date.now() + challenge.expiresIn * 1000);
+          remember(await post<Challenge>("login", { password }));
           go("mfa");
           break;
         }
@@ -90,7 +138,7 @@ export function useAuthFlow({
           break;
         case "activation":
         case "recovery":
-          mode(step === "activation");
+          setPurpose(step === "activation" ? "activation" : "password");
           await post(
             step === "activation"
               ? "activation/request"
@@ -103,27 +151,62 @@ export function useAuthFlow({
           go("verify");
           break;
         case "verify": {
-          const result = await post<{ ticket: string }>(path + "verify", {
-            code,
-          });
-          save(result.ticket);
-          if (activate) {
-            configure(
-              await post("activation/mfa/setup", { ticket: result.ticket }),
-            );
-            go("setup");
-          } else go("reset");
+          const activation = purpose === "activation";
+          const result = await post<Challenge>(
+            activation ? "activation/verify" : "password/recovery/verify",
+            { code },
+          );
+          remember(result);
+          if (activation) await loadSetup(result.ticket);
+          else go("reset");
           break;
         }
-        case "setup":
-        case "reset":
-          await post(path + (activate ? "complete" : "reset"), {
+        case "mfaRecovery": {
+          const formatted = String(code)
+            .trim()
+            .toUpperCase()
+            .replace(/^([A-F0-9]{4})-?([A-F0-9]{4})$/, "$1-$2");
+          const result = await post<Challenge>("mfa/recovery", {
             password,
-            ticket,
-            ...(activate ? { code } : {}),
+            code: formatted,
           });
-          if (activate) go("login", "Compte activé. Connectez-vous.");
-          else go("done");
+          setPurpose("replacement");
+          remember(result);
+          await loadSetup(result.ticket);
+          break;
+        }
+        case "retrySetup":
+          if (Date.now() >= expires) return expiredSetup();
+          await loadSetup(ticket);
+          break;
+        case "setup": {
+          if (Date.now() >= expires) return expiredSetup();
+          const result = await post<{ recoveryCodes: string[] } | null>(
+            "activation/complete",
+            { password, ticket, code },
+          );
+          // Older API versions finish activation with HTTP 204.
+          if (!result?.recoveryCodes?.length) {
+            go(
+              "login",
+              "Configuration terminée sans codes de secours. Contactez votre responsable.",
+            );
+            break;
+          }
+          setCodes(result.recoveryCodes);
+          go("recoveryCodes");
+          break;
+        }
+        case "recoveryCodes":
+          if (data.get("saved") === "on")
+            go(
+              "login",
+              "Accès configuré. Pour vous connecter, attendez le prochain code de votre application.",
+            );
+          break;
+        case "reset":
+          await post("password/recovery/reset", { password, ticket });
+          go("done");
           break;
         default:
           go("login");
@@ -132,6 +215,8 @@ export function useAuthFlow({
       if (statusOf(e) === 401 && (step === "mfa" || step === "invalid")) {
         go(Date.now() >= expires ? "expired" : "invalid");
         retry((n) => n + 1);
+      } else if (statusOf(e) === 401 && step === "mfaRecovery") {
+        fail("Adresse e-mail, mot de passe ou code de secours incorrect.");
       } else fail(message(e));
     } finally {
       wait(false);
@@ -172,6 +257,8 @@ export function useAuthFlow({
     error,
     busy,
     setup,
+    replacing,
+    codes,
     email,
     mail,
     demo,
