@@ -25,5 +25,7 @@ unset KITUNGA_STAGING_COOKIE
 ```
 Le cookie doit être au format `__Host-kitunga=<valeur>` (HTTPS) ou `kitunga=<valeur>` (local). Le script ne journalise ni cookie ni contenu des réponses. La validation sur un registre vide contrôle seulement l'enveloppe, pas les champs des lignes : prévoir des données fictives représentatives. L'origine doit être celle du backoffice, non celle de l'API NestJS. Ne pas utiliser en production.
 
+`check:staging` lit notamment le registre des missions (`GET admin/missions?page=1&limit=20`), la synthèse de flotte (`GET admin/tracking/fleet/summary` : compteurs numériques `total`, `live`, `stale`, `missing`, `notExpected`, `attention`, horodatage `asOf` et zones) et la configuration carte (`GET admin/tracking/map/config` : `enabled` booléen, et si activé `browserKey` + `mapId`, sans clé Routes). Le flux SSE et la charge ne font pas partie de ce script : utiliser `npm run check:supervision:load` sur une instance isolée, voir docs/supervision-load.md. L'ancien parcours Playwright/Python (`e2e/`) est retiré ; voir e2e/README.md.
+
 ## Nettoyage des simulations
 Les anciens modèles et écrans de démonstration ont été supprimés de `src` et restent consultables dans l'historique Git. Les tests de ces simulations retirées sont remplacés par les tests des contrats actifs et des routes réelles. Redux ne conserve que la session et le cache RTK Query. Les liens fictifs anciens ne sont plus reconnus ; les références de commande KT/KTC et les UUID métier restent supportés.
